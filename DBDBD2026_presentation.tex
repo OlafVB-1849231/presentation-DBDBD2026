@@ -90,7 +90,7 @@
 \end{frame}
 
 
-\begin{frame}{Motivation}
+\begin{frame}{Recursion everywhere}
 \renewcommand{\motivationtitlefont}{\normalsize\bfseries}
 \renewcommand{\motivationbodyfont}{\footnotesize}
 \renewcommand{\motivationpadding}{6pt}
@@ -104,21 +104,14 @@
     {Combine recursion with aggregation over semirings, e.g., shortest paths using min and addition.}{UHblack!3}
   \motivationcard{Rel}
     {Declarative programming language: recursive by design}{UHblack!3}
+  \alt<2->{%
+    \motivationcard{SQL}
+      {Recursion supported by relational query engines}{UHred!6}%
+  }{%
+    \motivationcard{SQL}
+      {Recursion supported by relational query engines}{UHblack!3}%
+  }
 \end{minipage}
-\par
-\begin{tikzpicture}
-  \draw[-latex,UHred,line width=1.5pt] (0,0.45) -- (0,0);
-\end{tikzpicture}
-\par\vspace{3pt}
-\begin{tikzpicture}
-  \node[fill=UHred!6,draw=UHred!40,rounded corners=4pt,
-    text width=\dimexpr\textwidth-0.8cm-1pt\relax,
-    inner xsep=0.4cm,inner ysep=9pt,align=center] {%
-    {\color{red1}\large\bfseries Recursion within SQL\par}
-    \vspace{3pt}
-    {\small Express these computations recursively in SQL and optimize their execution.\par}
-  };
-\end{tikzpicture}
 % Rel: A Programming Language for Relational Data -- Aref et al., SIGMOD 2025.
 \end{frame}
 
@@ -176,15 +169,15 @@
   \uncover<2->{%
   {\footnotesize
   \textbf{For transitive closure:}\par
-  \begin{tabular}{@{}l@{\ }l@{\quad}l@{\quad}l@{}}
-  $\textcolor{anchorquery}{Q_a} =$ & \lstinline[style=anchorquerysql]|SELECT src, dst FROM edge| & $\textcolor{anchorquery}{TC(a,b) \mathrel{\texttt{:-}} \texttt{edge}(a,b).}$ & $\sim \textcolor{anchorquery}{\texttt{edge}}$\\[3pt]
-  $\textcolor{recursivequery}{Q_r} =$ & \lstinline[style=recursivequerysql]|SELECT tc.src, e.dst| & $\textcolor{recursivequery}{TC(a,b) \mathrel{\texttt{:-}} \texttt{edge}(a,c),\ TC(c,b).}$ & $\sim \textcolor{recursivequery}{\pi_{a,b}(TC \bowtie \texttt{edge})}$\\
-          & \lstinline[style=recursivequerysql]|FROM tc JOIN edge e| & & \\
-          & \lstinline[style=recursivequerysql]|ON tc.dst = e.src| & &
+  \begin{tabular}{@{}l@{\ }l@{\quad}l@{}}
+  $\textcolor{anchorquery}{Q_a} =$ & \lstinline[style=anchorquerysql]|SELECT src, dst FROM edge| & $\sim \textcolor{anchorquery}{\texttt{edge}}$\\[3pt]
+  $\textcolor{recursivequery}{Q_r} =$ & \lstinline[style=recursivequerysql]|SELECT tc.src, e.dst| & $\sim \textcolor{recursivequery}{\pi_{\texttt{src},\texttt{dst}}(TC \bowtie \texttt{edge})}$\\
+          & \lstinline[style=recursivequerysql]|FROM tc JOIN edge e| & \\
+          & \lstinline[style=recursivequerysql]|ON tc.dst = e.src| &
   \end{tabular}\par
   }}}{UHred!6}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.52\textwidth}
+\begin{column}{0.44\textwidth}
 \uncover<3->{%
 \motivationcard{Semantics (naive evaluation)}
   {{\footnotesize
@@ -193,13 +186,13 @@
   $TC \leftarrow \textcolor{anchorquery}{\texttt{edge}}$\\[4pt]
   \textbf{while} $|TC| > |WT|$ \textbf{do}\\
   \quad $WT \leftarrow TC$\\
-  \quad $TC \leftarrow \textcolor{anchorquery}{\texttt{edge}} \cup \textcolor{recursivequery}{\pi_{a,b}(\texttt{edge} \bowtie TC)}$\\
+  \quad $TC \leftarrow \textcolor{anchorquery}{\texttt{edge}} \cup \textcolor{recursivequery}{\pi_{\texttt{src},\texttt{dst}}(\texttt{edge} \bowtie TC)}$\\
   \textbf{end}
   \end{tabular}
   }}{UHblack!3}
 }
 \end{column}
-\begin{column}{0.46\textwidth}
+\begin{column}{0.54\textwidth}
 \uncover<4->{%
 \motivationcard{Semi-naive evaluation}
   {{\footnotesize
@@ -207,7 +200,7 @@
   $\delta TC \leftarrow \operatorname{deduplicate}(\textcolor{anchorquery}{\texttt{edge}})$\\
   $TC \leftarrow \delta TC$\\[4pt]
   \textbf{while} $\delta TC \ne \varnothing$\\
-  \quad {\scriptsize $\delta TC \leftarrow \operatorname{deduplicate}(\textcolor{recursivequery}{\pi_{a,b}(\texttt{edge} \bowtie \delta TC)}) - TC$}\\
+  \quad {\scriptsize $\delta TC \leftarrow \operatorname{deduplicate}(\textcolor{recursivequery}{\pi_{\texttt{src},\texttt{dst}}(\texttt{edge} \bowtie \delta TC)}) - TC$}\\
   \quad $TC \leftarrow TC \cup \delta TC$\\
   \textbf{end}
   \end{tabular}\par
@@ -244,72 +237,9 @@
 % \href{https://zedware.github.io/homepage/db/sql99-known-as-sql3.pdf}{SQL:1999, formerly known as SQL3}.\par}
 \end{frame}
 
-\begin{frame}{Semi-naive evaluation: delta and accumulated TC}
-\definecolor{anchorquery}{HTML}{0072B2}
-\definecolor{recursivequery}{HTML}{B35C00}
-\centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[text=UHblack,
-  code line/.style={anchor=base west,font=\small,inner sep=0pt},
-  delta arrow/.style={-latex,UHred,line width=0.8pt,rounded corners=3pt},
-  closure arrow/.style={-latex,teal!75!black,line width=0.8pt}]
-  % Keep the algorithm and notation from the semi-naive box on slide 3.
-  \draw[fill=UHblack!3,draw=UHblack!15,rounded corners=4pt]
-    (0,0) rectangle (8.7,5.2);
-  \node[anchor=west,font=\normalsize\bfseries] at (0.35,4.75)
-    {Semi-naive evaluation};
-  \node[code line] at (0.4,4.05)
-    {$\delta TC\leftarrow\operatorname{deduplicate}(\textcolor{anchorquery}{\texttt{edge}})$};
-  \node[code line] at (0.4,3.5) {$TC\leftarrow\delta TC$};
-  \node[code line] at (0.4,2.75) {\textbf{while} $\delta TC\ne\varnothing$};
-  \node[code line,font=\footnotesize] (semassign) at (0.8,2.05)
-    {$\delta TC\leftarrow\operatorname{deduplicate}(\textcolor{recursivequery}{\pi_{a,b}(\texttt{edge}\bowtie{}}$};
-  \node[code line,font=\footnotesize,text=recursivequery]
-    (semreadDelta) at (semassign.base east) {$\delta TC$};
-  \node[code line,font=\footnotesize] (semclose) at (semreadDelta.base east)
-    {$))-{}$};
-  \node[code line,font=\footnotesize] (semreadTC) at (semclose.base east) {$TC$};
-  \node[code line] (semappend) at (0.8,1.3) {$TC\leftarrow TC\cup\delta TC$};
-  \node[code line] at (0.4,0.6) {\textbf{end}};
 
-  % One storage view: the latest delta is part of the accumulated TC.
-  \draw[draw=teal!60!black,fill=teal!3,rounded corners=4pt]
-    (10.8,0.3) rectangle (13.8,4.8);
-  \coordinate (semstorageKnown) at (10.8,2.55);
-  \node[font=\normalsize\bfseries,inner sep=3pt] (semstorageTC) at (12.3,4.3) {$TC$};
-  \node[draw=UHblack!20,fill=white,rounded corners=3pt,
-    minimum width=2.2cm,minimum height=1.15cm,align=center,font=\small]
-    at (12.3,3.15) {Earlier pairs};
-  \node[draw=UHred!60,fill=UHred!6,rounded corners=3pt,
-    minimum width=2.2cm,minimum height=0.8cm,font=\small]
-    (semstorageDelta) at (12.3,1.8) {$\delta TC$};
-  \node[draw=UHred!60,fill=UHred!6,densely dotted,rounded corners=3pt,
-    minimum width=2.2cm,minimum height=0.6cm]
-    (semstorageAppend) at (12.3,0.8) {};
 
-  \draw[delta arrow] (semstorageDelta.west) --
-    node[below,font=\footnotesize,text=UHred,fill=white,inner sep=2pt]
-      {Read only the delta tuples}
-    (semreadDelta.south |- semstorageDelta.west) -- (semreadDelta.south);
-  \draw[closure arrow] (semstorageKnown) --
-    node[above,sloped,font=\footnotesize,text=teal!75!black,fill=white,inner sep=2pt]
-      {}
-    (semreadTC.north east);
-  \draw[delta arrow,densely dotted] (semappend.east) --
-    node[below,sloped,font=\footnotesize,text=UHred,fill=white,inner sep=2pt]
-      {Append the new delta}
-    (semstorageAppend.west);
-\end{tikzpicture}%
-}
-\note{The pseudocode uses the same mutable delta TC and TC variables as slide 3,
-without introducing iteration indices or additional intermediate variables.
-At the start of an iteration, delta TC is the latest part of accumulated TC.
-The red input arrow connects that delta to the recursive join. The teal arrow
-connects all accumulated TC to the subtraction that removes known pairs.
-After the delta assignment, delta TC contains only the newly discovered pairs;
-the append line adds those pairs to TC. The storage picture shows the current
-state, and the append arrow shows how the next state is formed. The while loop
-repeats with the updated variables until delta TC is empty.}
+\begin{frame}{Problem statement}
 \end{frame}
 
 \begin{frame}{Adding loop hoisting optimizations}
@@ -319,7 +249,7 @@ repeats with the updated variables until delta TC is empty.}
 \renewcommand{\motivationgap}{5pt}
 \renewcommand{\motivationtitlefont}{\normalsize\bfseries}
 \begin{columns}[c,onlytextwidth]
-\begin{column}{0.48\textwidth}
+\begin{column}{0.56\textwidth}
 \motivationcard{Semi-naive evaluation}
   {{\footnotesize
   \begin{tabular}{@{}l@{}}
@@ -329,13 +259,15 @@ repeats with the updated variables until delta TC is empty.}
   \quad \tikz[remember picture,baseline=(deltastep.base)]{
     \node[delta highlight,rounded corners=2pt,
       inner xsep=3pt,inner ysep=2pt,outer sep=0pt] (deltastep)
-      {\scriptsize $\delta TC \leftarrow \operatorname{deduplicate}(\pi_{a,b}(\texttt{edge} \bowtie \delta TC)) - TC$};}\\
+      {\scriptsize $\delta TC \leftarrow \operatorname{deduplicate}(\pi_{\texttt{src},\texttt{dst}}(\texttt{edge} \bowtie \delta TC)) - TC$};}\\
   \quad $TC \leftarrow TC \cup \delta TC$\\
   \textbf{end}\\[4pt]
   \end{tabular}
   }}{UHblack!3}
 \end{column}
-\begin{column}{0.44\textwidth}
+\begin{column}{0.40\textwidth}
+\raisebox{-0.45cm}[\height][\depth]{%
+\begin{minipage}{\linewidth}
 \uncover<2->{%
 \begin{tikzpicture}[remember picture]
   \node[fill=UHred!6,draw=UHblack!9,rounded corners=4pt,
@@ -351,7 +283,7 @@ repeats with the updated variables until delta TC is empty.}
       \node[font=\Large] (anti) at (2.2,0) {$\triangleright$};
       \node[align=center] (dedup) at (1.1,-0.9) {deduplicate\\(aggregate)};
       \node (tc) at (3.8,-0.9) {$TC$};
-      \node (projection) at (1.1,-1.8) {$\pi_{a,b}$};
+      \node (projection) at (1.1,-1.8) {$\pi_{\texttt{src},\texttt{dst}}$};
       \node[font=\Large] (join) at (1.1,-2.6) {$\bowtie$};
       \tikzset{edge build/.style={}}
       \only<3->{\tikzset{edge build/.style={hash build}}}
@@ -385,6 +317,8 @@ repeats with the updated variables until delta TC is empty.}
   };
 \end{tikzpicture}
 }
+\end{minipage}%
+}
 \end{column}
 \end{columns}
 \begin{tikzpicture}[remember picture,overlay]
@@ -407,7 +341,7 @@ repeats with the updated variables until delta TC is empty.}
     plan edge/.style={draw=UHblack!75,line width=0.8pt}]
     % Reserve the same space throughout the transformation.
     \path[use as bounding box] (-0.25,0.4) rectangle (5,-3.65);
-    \node (combineprojection) at (1.1,-1.8) {$\pi_{a,b}$};
+    \node (combineprojection) at (1.1,-1.8) {$\pi_{\texttt{src},\texttt{dst}}$};
     \node[font=\Large] (combinejoin) at (1.1,-2.6) {$\bowtie$};
     \node (combineedge) at (0.2,-3.2) {\texttt{edge}};
     \node (combinedelta) at (2.0,-3.2) {$\delta TC$};
@@ -466,7 +400,165 @@ repeats with the updated variables until delta TC is empty.}
 \end{columns}
 \end{frame}
 
-\begin{frame}{incremental hash partitioned storage}
+% Follow the output of iteration i into both inputs of iteration i+1.
+\begin{frame}{TC from one iteration to the next}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[text=UHblack,x=0.95cm,y=0.7cm,
+  plan edge/.style={draw=UHblack!75,line width=0.8pt},
+  chunk/.style={draw=UHblack!35,fill=UHblack!3,rounded corners=3pt,
+    minimum width=1.45cm,minimum height=0.6cm,font=\small},
+  delta flow/.style={-latex,UHred,line width=1.3pt,rounded corners=5pt},
+  closure flow/.style={-latex,teal!75!black,line width=1.3pt,rounded corners=5pt}]
+  % Keep the two plans at the same scale, with the growing relation between them.
+  \only<2->{%
+  \foreach \planprefix/\planshift/\iterationlabel in {current/-3/i} {
+    \begin{scope}[xshift=\planshift*0.95cm,yshift=-0.95cm,scale=1.2,transform shape]
+      \draw[fill=UHred!6,draw=UHblack!15,rounded corners=4pt]
+        (-0.55,0.1) rectangle (4.3,5.9);
+      \node[anchor=west,font=\normalsize\bfseries] at (-0.3,5.5)
+        {Join plan iteration $\iterationlabel$};
+      \begin{scope}[yshift=-0.35cm]
+      \node[font=\normalsize] (\planprefix AAJ) at (1.65,4.8) {AAJ};
+      \node[align=center,font=\scriptsize,inner sep=1pt]
+        (\planprefix candidates) at (0.6,3.95) {Hash\\Repartition};
+      \node[font=\footnotesize] (\planprefix projection) at (0.6,3) {$\pi_{\texttt{src},\texttt{dst}}$};
+      \node[font=\Large] (\planprefix join) at (0.6,1.95) {$\bowtie$};
+      \node[font=\footnotesize] (\planprefix edge) at (-0.1,1.05) {\texttt{edge}};
+      \node[font=\small] (\planprefix delta) at (1.4,1.05)
+        {$\delta TC_{\iterationlabel}$};
+      \node[align=center,font=\scriptsize,inner sep=4pt]
+        (\planprefix repartition) at (3.2,3.55)
+        {Hash\\Repartition};
+      \node[font=\footnotesize] (\planprefix TC) at (3.2,2.25) {$TC$};
+      \draw[plan edge] (\planprefix AAJ) -- (\planprefix candidates);
+      \draw[plan edge] (\planprefix candidates) -- (\planprefix projection);
+      \draw[plan edge] (\planprefix projection) -- (\planprefix join);
+      \draw[plan edge] (\planprefix join) -- (\planprefix edge);
+      \draw[plan edge] (\planprefix join) -- (\planprefix delta);
+      \draw[plan edge] (\planprefix AAJ.south east) -- (\planprefix repartition.north);
+      \draw[plan edge] (\planprefix repartition) -- (\planprefix TC);
+      \end{scope}
+    \end{scope}
+  }
+
+  }%
+
+  % Enlarge the accumulated relation, bracket and formula together.
+  \begin{scope}[shift={(-1.55,7.3)},scale=1.25,
+    shift={(1.55,-7.3)},transform shape]
+  \only<1>{%
+    \node[anchor=south,font=\small] at (-2.425,8.8)
+      {$TC=\displaystyle\bigcup_{k=0}^{i}\delta TC_k$};
+    \draw[black,line width=1pt]
+      (-5.55,7.85) -- (-5.55,8.05) -- (0.7,8.05) -- (0.7,7.85);
+  }
+  \only<2->{%
+    \node[anchor=south,font=\small] at (-1.55,8.8)
+      {$TC=\displaystyle\bigcup_{k=0}^{i+1}\delta TC_k$};
+    \node[chunk,draw=UHred,fill=UHred!10] (iterationnewchunk) at (1.65,7.3)
+      {$\delta TC_{i+1}$};
+    \draw[black,line width=1pt]
+      (-5.55,7.85) -- (-5.55,8.05) -- (2.45,8.05) -- (2.45,7.85);
+  }
+  \node[chunk] at (-4.75,7.3) {$\delta TC_0$};
+  \node[chunk] at (-3,7.3) {$\delta TC_1$};
+  \node[font=\large] at (-1.55,7.3) {$\cdots$};
+  \node[chunk] at (-0.1,7.3) {$\delta TC_i$};
+  \end{scope}
+
+  \only<2->{%
+  \draw[delta flow] (currentAAJ.north) -- ++(0,0.28)
+    -| (iterationnewchunk.south);
+  \node[anchor=west,font=\footnotesize,text=UHred,fill=white,inner sep=2pt]
+    at (1.8,6.2) {Insert output};
+  }%
+  % Preserve the layout of the following slide while hiding the reuse arrows.
+  \path[use as bounding box] (14,-1.9) rectangle (14,8.5);
+\end{tikzpicture}%
+}
+\note{The first overlay shows TC through iteration i. The second shows iteration i
+appending delta TC i+1. The next slide adds the two reuse arrows.}
+\end{frame}
+
+\begin{frame}{TC in memory}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[text=UHblack,x=0.95cm,y=0.7cm,
+  plan edge/.style={draw=UHblack!75,line width=0.8pt},
+  chunk/.style={draw=UHblack!35,fill=UHblack!3,rounded corners=3pt,
+    minimum width=1.45cm,minimum height=0.6cm,font=\small},
+  delta flow/.style={-latex,UHred,line width=1.3pt,rounded corners=5pt},
+  closure flow/.style={-latex,teal!75!black,line width=1.3pt,rounded corners=5pt}]
+  % Keep the two plans at the same scale, with the growing relation between them.
+  \foreach \planprefix/\planshift/\iterationlabel in {current/-3/i,next/7.5/{i+1}} {
+    \begin{scope}[xshift=\planshift*0.95cm,yshift=-0.95cm,scale=1.2,transform shape]
+      \draw[fill=UHred!6,draw=UHblack!15,rounded corners=4pt]
+        (-0.55,0.1) rectangle (4.3,5.9);
+      \node[anchor=west,font=\normalsize\bfseries] at (-0.3,5.5)
+        {Join plan iteration $\iterationlabel$};
+      \begin{scope}[yshift=-0.35cm]
+      \node[font=\normalsize] (\planprefix AAJ) at (1.65,4.8) {AAJ};
+      \node[align=center,font=\scriptsize,inner sep=1pt]
+        (\planprefix candidates) at (0.6,3.95) {Hash\\Repartition};
+      \node[font=\footnotesize] (\planprefix projection) at (0.6,3) {$\pi_{\texttt{src},\texttt{dst}}$};
+      \node[font=\Large] (\planprefix join) at (0.6,1.95) {$\bowtie$};
+      \node[font=\footnotesize] (\planprefix edge) at (-0.1,1.05) {\texttt{edge}};
+      \node[font=\small] (\planprefix delta) at (1.4,1.05)
+        {$\delta TC_{\iterationlabel}$};
+      \node[align=center,font=\scriptsize,inner sep=4pt]
+        (\planprefix repartition) at (3.2,3.55)
+        {Hash\\Repartition};
+      \node[font=\footnotesize] (\planprefix TC) at (3.2,2.25) {$TC$};
+      \draw[plan edge] (\planprefix AAJ) -- (\planprefix candidates);
+      \draw[plan edge] (\planprefix candidates) -- (\planprefix projection);
+      \draw[plan edge] (\planprefix projection) -- (\planprefix join);
+      \draw[plan edge] (\planprefix join) -- (\planprefix edge);
+      \draw[plan edge] (\planprefix join) -- (\planprefix delta);
+      \draw[plan edge] (\planprefix AAJ.south east) -- (\planprefix repartition.north);
+      \draw[plan edge] (\planprefix repartition) -- (\planprefix TC);
+      \end{scope}
+    \end{scope}
+  }
+
+  % Enlarge the accumulated relation, bracket and formula together.
+  \begin{scope}[shift={(-1.55,7.3)},scale=1.25,
+    shift={(1.55,-7.3)},transform shape]
+  \node[anchor=south,font=\small] at (-1.55,8.8)
+    {$TC=\displaystyle\bigcup_{k=0}^{i+1}\delta TC_k$};
+  \node[chunk] at (-4.75,7.3) {$\delta TC_0$};
+  \node[chunk] at (-3,7.3) {$\delta TC_1$};
+  \node[font=\large] at (-1.55,7.3) {$\cdots$};
+  \node[chunk] at (-0.1,7.3) {$\delta TC_i$};
+  \node[chunk,draw=UHred,fill=UHred!10] (iterationnewchunk) at (1.65,7.3)
+    {$\delta TC_{i+1}$};
+  \draw[teal!75!black,line width=1pt]
+    (-5.55,7.85) -- (-5.55,8.05) -- (2.45,8.05) -- (2.45,7.85);
+  \coordinate (iterationTCgroup) at (-1.55,8.05);
+  \end{scope}
+
+  \draw[delta flow] (currentAAJ.north) -- ++(0,0.28)
+    -| (iterationnewchunk.south);
+  \node[anchor=west,font=\footnotesize,text=UHred,fill=white,inner sep=2pt]
+    at (1.8,6.2) {Insert output};
+  \draw[delta flow] (iterationnewchunk.east) -- (5.8,7.3)
+    -- (5.8,-1.9) -- (9.18,-1.9) -- (nextdelta.south);
+  \node[rotate=90,font=\footnotesize,text=UHred,fill=white,inner sep=2pt]
+    at (5.8,3) {Next delta};
+  \draw[closure flow] (iterationTCgroup) -- (-1.55,8.65) -- (14,8.65)
+    |- (nextTC.east);
+  \node[anchor=south,font=\footnotesize,text=teal!75!black,fill=white,inner sep=2pt]
+    at (10.65,8.65) {Full accumulated TC};
+\end{tikzpicture}%
+}
+\note{Iteration i consumes delta TC i and the closure accumulated through i,
+then appends its new output as delta TC i+1. The next iteration consumes that
+new chunk as its delta, while its TC input refers to the entire relation,
+including the new chunk. The red arrows trace the new output and its reuse;
+the teal bracket and arrow trace the complete accumulated closure.}
+\end{frame}
+
+\begin{frame}{Incremental hash partitioned storage}
 \renewcommand{\motivationpadding}{7pt}
 \renewcommand{\motivationtitlefont}{\normalsize\bfseries}
 \begin{columns}[c,onlytextwidth]
@@ -482,7 +574,7 @@ repeats with the updated variables until delta TC is empty.}
     \only<2->{\def\storagesubtreeshift{-0.9cm}}
     \begin{scope}[yshift=\storagesubtreeshift]
     \node[font=\Large] (storagejoin) at (1.1,-1.75) {$\bowtie$};
-    \node (storageprojection) at (1.1,-0.95) {$\pi_{a,b}$};
+    \node (storageprojection) at (1.1,-0.95) {$\pi_{\texttt{src},\texttt{dst}}$};
     \node (storageedge) at (0.2,-2.65) {\texttt{edge}};
     \node (storagedelta) at (2.0,-2.65) {$\delta TC$};
     \end{scope}
@@ -507,6 +599,13 @@ repeats with the updated variables until delta TC is empty.}
         {Hash\\Repartition};
       \draw[plan edge] (storageoperator) -- (storagerepartition);
       \draw[plan edge] (storagerepartition) -- (storagetc);
+      % Draw from a local anchor so slide reordering cannot displace the arrow.
+      \only<3->{%
+        \draw[overlay,-latex,UHred,line width=0.8pt,shorten <=2pt,shorten >=1pt]
+          (storagerepartition.east) -- ++(2.2cm,-0.4cm)
+          node[midway,above,sloped,font=\footnotesize\bfseries,text=UHred,
+            fill=white,inner sep=2pt] {Partition TC};
+      }
     }
   \end{tikzpicture}\par
   }{UHred!6}
@@ -526,27 +625,16 @@ repeats with the updated variables until delta TC is empty.}
 \begin{tikzpicture}[text=UHblack,
   chunk/.style={draw=UHblack!35,fill=UHblack!3,rounded corners=2pt,
     minimum width=1.1cm,minimum height=0.5cm,font=\footnotesize}]
-  \draw[UHblack!65,line width=0.8pt]
-    (0.1,2.95) -- (0.1,3.15) -- (5.7,3.15) -- (5.7,2.95);
-  \node[anchor=south,font=\footnotesize] at (2.9,3.25)
-    {$TC=\displaystyle\bigcup_{k=0}^{i}\delta TC_k$};
-  \node[chunk] (explaininputzero) at (0.65,2.4) {$\delta TC_0$};
-  \node[chunk] (explaininputone) at (2.15,2.4) {$\delta TC_1$};
-  \node[chunk] (explaininputtwo) at (3.65,2.4) {$\delta TC_2$};
-  \node[font=\scriptsize] at (4.4,2.4) {$\cdots$};
-  \node[chunk] (explaininputlast) at (5.15,2.4) {$\delta TC_i$};
+  \node[chunk,minimum width=5.6cm,minimum height=0.8cm]
+    (explaininputTC) at (2.9,2.4) {$TC$};
   \foreach \partitionindex/\partitionx/\partitioncolor/\sourceoffset in
     {0/0.7/blue/-3pt,1/2.9/teal/0pt,2/5.1/orange/3pt} {
     \node[draw=\partitioncolor!75!black,fill=\partitioncolor!9,
       rounded corners=3pt,minimum width=1.7cm,minimum height=0.75cm,
       font=\footnotesize,text=\partitioncolor!65!black]
       (explainoutput\partitionindex) at (\partitionx,0) {partition \partitionindex};
-    \foreach \sourcechunk/\targetoffset in
-      {explaininputzero/-15pt,explaininputone/-5pt,explaininputtwo/5pt,explaininputlast/15pt} {
-      \draw[-latex,draw=\partitioncolor!75!black,line width=0.8pt]
-        ([xshift=\sourceoffset]\sourcechunk.south) --
-        ([xshift=\targetoffset]explainoutput\partitionindex.north);
-    }
+    \draw[-latex,draw=\partitioncolor!75!black,line width=0.8pt]
+      (\partitionx,2) -- (explainoutput\partitionindex.north);
   }
 \end{tikzpicture}%
 }};
@@ -554,142 +642,19 @@ repeats with the updated variables until delta TC is empty.}
 }
 \end{column}
 \end{columns}
-\only<3->{%
-\begin{tikzpicture}[remember picture,overlay]
-  \draw[-latex,UHred,line width=0.8pt,shorten <=2pt,shorten >=1pt]
-    (storagerepartition.east) --
-    node[above,sloped,font=\footnotesize\bfseries,text=UHred,
-      fill=white,inner sep=2pt] {Partition TC}
-    (repartitionvisual.west);
-\end{tikzpicture}}
 \end{frame}
 
-\begin{frame}{TC in memory}
-\centering
-\begin{tikzpicture}[text=UHblack,x=0.95cm,y=0.8cm,
-  chunk/.style={draw=UHblack!35,fill=UHblack!3,rounded corners=3pt,
-    minimum width=1.9cm,minimum height=1.15cm,font=\normalsize},
-  plan edge/.style={draw=UHblack!75,line width=0.8pt}]
-  % The join plan produces the next iteration's chunk.
-  \draw[fill=UHred!6,draw=UHblack!15,rounded corners=4pt]
-    (-0.95,0.95) rectangle (4.65,4.95);
-  \node[anchor=west,font=\normalsize\bfseries] at (-0.55,4.5) {Join plan};
-  \node[font=\normalsize] (insertAAJ) at (1.65,3.85) {AAJ};
-  \node[align=center,font=\scriptsize,inner sep=1pt] (insertcandidaterepartition) at (0.6,3.3)
-    {Hash\\Repartition};
-  \node[font=\footnotesize] (insertprojection) at (0.6,2.7) {$\pi_{a,b}$};
-  \node[font=\Large] (insertjoin) at (0.6,2.0) {$\bowtie$};
-  \node[font=\footnotesize] (insertedge) at (-0.2,1.35) {\texttt{edge}};
-  \node[font=\footnotesize] (insertdelta) at (1.5,1.35) {$\delta TC$};
-  \node[align=center,font=\scriptsize,draw=UHred,fill=UHred!12,
-    rounded corners=3pt,inner sep=4pt] (insertrepartition) at (3.35,3.1)
-    {Hash\\Repartition};
-  \node[font=\footnotesize] (insertTC) at (3.35,1.8) {$TC$};
-  \draw[plan edge] (insertAAJ) -- (insertcandidaterepartition);
-  \draw[plan edge] (insertcandidaterepartition) -- (insertprojection);
-  \draw[plan edge] (insertprojection) -- (insertjoin);
-  \draw[plan edge] (insertjoin) -- (insertedge);
-  \draw[plan edge] (insertjoin) -- (insertdelta);
-  \draw[plan edge] (insertAAJ) -- (insertrepartition);
-  \draw[plan edge] (insertrepartition) -- (insertTC);
 
-  \node[chunk] at (0,6.8) {$\delta TC_{0}$};
-  \node[chunk] at (2.3,6.8) {$\delta TC_{1}$};
-  \node[chunk] at (4.6,6.8) {$\delta TC_{2}$};
-  \node[font=\Large] at (6.3,6.8) {$\cdots$};
-  \node[chunk] at (8,6.8) {$\delta TC_{i}$};
-  \node[chunk,draw=UHred,fill=UHred!10] (tcnext) at (10.3,6.8) {};
-  \draw[UHblack!65,line width=0.9pt]
-    (-1,7.8) -- (-1,8.05) -- (11.3,8.05) -- (11.3,7.8);
-  \node[anchor=south,font=\large] at (5.15,8.15)
-    {$TC = \displaystyle\bigcup_{k=0}^{i} \delta TC_{k}$};
-  \draw[-latex,UHred,line width=1.2pt,rounded corners=5pt]
-    (insertAAJ.north) -- (1.65,5.35) -- (10.3,5.35) -- (tcnext.south);
-  \node[font=\small,text=UHred,anchor=south] at (7,5.5) {Insert output};
 
-\end{tikzpicture}
-\end{frame}
-
-% Follow the output of iteration i into both inputs of iteration i+1.
-\begin{frame}{TC from one iteration to the next}
-\centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[text=UHblack,x=0.95cm,y=0.9cm,
-  plan edge/.style={draw=UHblack!75,line width=0.8pt},
-  chunk/.style={draw=UHblack!35,fill=UHblack!3,rounded corners=3pt,
-    minimum width=1.45cm,minimum height=0.6cm,font=\small},
-  delta flow/.style={-latex,UHred,line width=1.3pt,rounded corners=5pt},
-  closure flow/.style={-latex,teal!75!black,line width=1.3pt,rounded corners=5pt}]
-  % Keep the two plans at the same scale, with the growing relation between them.
-  \foreach \planprefix/\planshift/\iterationlabel in {current/0/i,next/8.8/{i+1}} {
-    \begin{scope}[xshift=\planshift*0.95cm]
-      \draw[fill=UHred!6,draw=UHblack!15,rounded corners=4pt]
-        (-0.55,0.65) rectangle (4.3,5.9);
-      \node[anchor=west,font=\normalsize\bfseries] at (-0.3,5.5)
-        {Join plan iteration $\iterationlabel$};
-      \node[font=\normalsize] (\planprefix AAJ) at (1.65,4.8) {AAJ};
-      \node[align=center,font=\scriptsize,inner sep=1pt]
-        (\planprefix candidates) at (0.6,4.05) {Hash\\Repartition};
-      \node[font=\footnotesize] (\planprefix projection) at (0.6,3.25) {$\pi_{a,b}$};
-      \node[font=\Large] (\planprefix join) at (0.6,2.35) {$\bowtie$};
-      \node[font=\footnotesize] (\planprefix edge) at (-0.1,1.45) {\texttt{edge}};
-      \node[font=\footnotesize] (\planprefix delta) at (1.4,1.45)
-        {$\delta TC_{\iterationlabel}$};
-      \node[align=center,font=\scriptsize,draw=UHred,fill=UHred!12,
-        rounded corners=3pt,inner sep=4pt] (\planprefix repartition) at (3.2,4.05)
-        {Hash\\Repartition};
-      \node[font=\footnotesize] (\planprefix TC) at (3.2,2.7) {$TC$};
-      \draw[plan edge] (\planprefix AAJ) -- (\planprefix candidates);
-      \draw[plan edge] (\planprefix candidates) -- (\planprefix projection);
-      \draw[plan edge] (\planprefix projection) -- (\planprefix join);
-      \draw[plan edge] (\planprefix join) -- (\planprefix edge);
-      \draw[plan edge] (\planprefix join) -- (\planprefix delta);
-      \draw[plan edge] (\planprefix AAJ) -- (\planprefix repartition);
-      \draw[plan edge] (\planprefix repartition) -- (\planprefix TC);
-    \end{scope}
-  }
-
-  \node[anchor=south,font=\small] at (6.1,5.35)
-    {$TC=\displaystyle\bigcup_{k=0}^{i+1}\delta TC_k$};
-  \node[chunk] at (6.15,4.7) {$\delta TC_0$};
-  \node[chunk] at (6.15,3.8) {$\delta TC_1$};
-  \node[font=\large] at (6.15,2.9) {$\vdots$};
-  \node[chunk] at (6.15,2) {$\delta TC_i$};
-  \node[chunk,draw=UHred,fill=UHred!10] (iterationnewchunk) at (6.15,1.1)
-    {$\delta TC_{i+1}$};
-  % The bracket groups the whole accumulated TC, including the new chunk.
-  \draw[teal!75!black,line width=1pt]
-    (7.05,5.1) -- (7.3,5.1) -- (7.3,0.7) -- (7.05,0.7);
-  \coordinate (iterationTCgroup) at (7.3,2.9);
-
-  \draw[delta flow] (currentAAJ.east) -- (4.7,4.8)
-    -- (4.7,1.1) -- (iterationnewchunk.west);
-  \node[rotate=90,font=\footnotesize,text=UHred,fill=white,inner sep=2pt]
-    at (4.7,3) {Insert output};
-  \draw[delta flow] (iterationnewchunk.south) -- (6.15,0.15)
-    -- (10.2,0.15) -- (nextdelta.south);
-  \node[anchor=south,font=\footnotesize,text=UHred,fill=white,inner sep=2pt]
-    at (8.2,0.2) {Next delta};
-  \draw[closure flow] (iterationTCgroup) -- (7.8,2.9) -- (7.8,6.35)
-    -- (13.9,6.35) -- (13.9,2.7) -- (nextTC.east);
-  \node[anchor=south,font=\footnotesize,text=teal!75!black,fill=white,inner sep=2pt]
-    at (10.65,6.4) {Full accumulated TC};
-\end{tikzpicture}%
-}
-\note{Iteration i consumes delta TC i and the closure accumulated through i,
-then appends its new output as delta TC i+1. The next iteration consumes that
-new chunk as its delta, while its TC input refers to the entire relation,
-including the new chunk. The red arrows trace the new output and its reuse;
-the teal bracket and arrow trace the complete accumulated closure.}
-\end{frame}
-
-\begin{frame}{incremental hash partitioned storage}
-\optimizationlabel{3}{1}
+\begin{frame}{Incremental hash partitioned storage}
 \centering
 \hspace*{1cm}% Leave the footer label clear of the join-plan box.
 \resizebox{!}{0.88\textheight}{%
 \begin{tikzpicture}[text=UHblack,x=0.95cm,y=0.65cm,
   plan edge/.style={draw=UHblack!75,line width=0.8pt}]
+  % Keep the label in the diagram's own coordinates, clear of the join plan.
+  \node[overlay,anchor=west,font=\small\bfseries,text=UHred]
+    at (-5,-1.55) {Optimization~\overviewnumber{3}};
   % Each partition keeps the chunks from all iterations.
   \foreach \partitionindex/\partitiony/\partitioncolor in
     {0/8.1/blue,1/6.7/teal,2/5.3/orange} {
@@ -716,19 +681,21 @@ the teal bracket and arrow trace the complete accumulated closure.}
     {$TC = \displaystyle\bigcup_{k=0}^{i} \delta TC_{k}$};
 
   \draw[fill=UHred!6,draw=UHblack!15,rounded corners=4pt]
-    (-1.1,-1.4) rectangle (5,4.25);
+    (-1.1,-2) rectangle (5,4.25);
   \node[anchor=west,font=\normalsize\bfseries] at (-0.7,3.8) {Join plan};
   \node[align=center,font=\scriptsize,draw=UHred,fill=UHred!12,
     rounded corners=3pt,inner sep=4pt] (hoistedrepartition) at (2.2,3.05)
     {Hash Repartition};
+  \begin{scope}[yshift=-0.35cm]
   \node[font=\normalsize] (partitionedAAJ) at (2.2,2.3) {AAJ};
   \node[align=center,font=\scriptsize,inner sep=1pt] (partitionedcandidaterepartition) at (1,1.5)
     {Hash\\Repartition};
-  \node[font=\footnotesize] (partitionedprojection) at (1,0.6) {$\pi_{a,b}$};
-  \node[font=\Large] (partitionedjoin) at (1,-0.15) {$\bowtie$};
-  \node[font=\footnotesize] (partitionededge) at (0,-0.85) {\texttt{edge}};
-  \node[font=\footnotesize] (partitioneddelta) at (2,-0.85) {$\delta TC$};
+  \node[font=\footnotesize] (partitionedprojection) at (1,0.6) {$\pi_{\texttt{src},\texttt{dst}}$};
+  \node[font=\Large] (partitionedjoin) at (1,-0.3) {$\bowtie$};
+  \node[font=\footnotesize] (partitionededge) at (0,-1) {\texttt{edge}};
+  \node[font=\footnotesize] (partitioneddelta) at (2,-1) {$\delta TC$};
   \node[font=\footnotesize] (partitionedTC) at (4,0.65) {$TC$};
+  \end{scope}
   \draw[plan edge] (hoistedrepartition) -- (partitionedAAJ);
   \draw[plan edge] (partitionedAAJ) -- (partitionedcandidaterepartition);
   \draw[plan edge] (partitionedcandidaterepartition) -- (partitionedprojection);
@@ -771,9 +738,9 @@ the teal bracket and arrow trace the complete accumulated closure.}
       \tikzset{new hash build/.style={}}
       \only<2->{\tikzset{new hash build/.style={hash build}}}
       \node[new hash build] (newtc) at (3.8,-0.9) {$TC$};
-      \node (newprojection) at (1.1,-1.8) {$\pi_{a,b}$};
+      \node (newprojection) at (1.1,-1.8) {$\pi_{\texttt{src},\texttt{dst}}$};
       \node[font=\Large] (newjoin) at (1.1,-2.6) {$\bowtie$};
-      \node[new hash build] (newedge) at (0.2,-3.2) {\texttt{edge}};
+      \node (newedge) at (0.2,-3.2) {\texttt{edge}};
       \node (newdelta) at (2.0,-3.2) {$\delta TC$};
       \path (newanti) -- (newdedup);
       \path (newanti) -- (newtc);
@@ -806,22 +773,17 @@ the teal bracket and arrow trace the complete accumulated closure.}
 \begin{tikzpicture}[remember picture,overlay]
   \only<2->{\draw[-latex,UHred,line width=1.2pt,shorten <=2pt,shorten >=2pt]
     (newtc.east) -- (hashstore.west |- newtc.east);}
-  \only<2->{\node[anchor=north west,align=left,text=UHred,font=\small,
-    text width=0.48\textwidth,inner sep=0pt]
-    at ([yshift=-10pt]hashstore.south west)
-    {\textbf{TODO:} make sure this matches exact working, explain
-     (how do we access delta TC: multiple hash tables).};}
 \end{tikzpicture}
 \end{frame}
 
-\begin{frame}{optimizations overview}
+\begin{frame}{Optimizations overview}
 {\normalsize\bfseries Implementation names\par}
 \vspace{0.2cm}
 {\small
 \renewcommand{\arraystretch}{1.65}
 \begin{tabular}{@{}c@{\hspace{10pt}}l@{\hspace{18pt}}l@{}}
  & \texttt{Base} & No optimizations\\
-\overviewnumber{1} & \texttt{Edge} & edge reuse\\
+\overviewnumber{1} & \texttt{Edge} & edge hash table reuse\\
 \overviewnumber{2} & \texttt{AAJ} & AggregateAntiJoin\\
 \overviewnumber{3} & \texttt{PartTC} & Hash partitioned TC storage\\
 \overviewnumber{4} & \texttt{HashTC} & TC saved as hash table
@@ -832,12 +794,12 @@ the teal bracket and arrow trace the complete accumulated closure.}
 \renewcommand{\motivationtitlefont}{\normalsize\bfseries}
 \renewcommand{\motivationbodyfont}{\small}
 \renewcommand{\motivationpadding}{7pt}
-\motivationcard{TC storage applicability depends on anti join}
-  {Hash Partitioned TC storage (3) and TC saved as hash table (4)
-   \textbf{cannot be combined}. But depend on the anti join operator.}{UHred!6}
+\motivationcard{Optimization 4: TC saved as hash table}
+  {Cannot be combined with AAJ or PartTC, as it requires the anti join to build
+   the hash table on the TC side instead of on the new tuples.}{UHred!6}
 \end{frame}
 
-\begin{frame}{experiments}
+\begin{frame}{Experiments}
 \noindent\textbf{Tested configurations}\par
 \vspace{0.2cm}
 \begin{columns}[c,onlytextwidth]
@@ -868,64 +830,67 @@ the teal bracket and arrow trace the complete accumulated closure.}
 
 
 % Results overview: combined Edge+AAJ+PartTC effect versus unoptimized Base.
-\begin{frame}{All optimizations: gains across datasets}
+\begin{frame}{Base+Edge+AAJ+PartTC: gains across datasets}
 \vspace{8pt}
 {\small
 \begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}ll@{}}
   \textcolor{UHred}{\textbf{27 datasets} $\Uparrow$ larger speedup} &
   \textcolor{red1}{\textbf{15 datasets} $\uparrow$ small speedup} &
-  \textcolor{UHblack!70}{\textbf{0 datasets} $\downarrow$ slowdown}
+  \textcolor{UHblack!70}{\textbf{0 datasets} $\downarrow$ slowdown}\\[2pt]
+  \textcolor{UHred}{$\mathrm{speedup}>1.100\times$} &
+  \textcolor{red1}{$1 < \mathrm{speedup}\leq 1.100\times$} &
+  \textcolor{UHblack!70}{$\mathrm{speedup}<1\times$}
 \end{tabular*}\par}
 \vspace{4pt}
-\makebox[\textwidth][c]{\includegraphics[width=0.96\textwidth]{timings_analysis/charts/base_to_edge_aaj_parttc/edge_speedup_condensed_vertical.pdf}}
+\makebox[\textwidth][c]{\includegraphics[width=0.96\textwidth]{timings_analysis/charts/base_to_edge_aaj_parttc/edge_relative_improvement_vertical.pdf}}
 \note{Combined comparison: datafusion-Base runtime divided by
 datafusion-Base-Edge-AAJ-PartTC runtime. This measures the total effect of
 Edge+AAJ+PartTC, rather than the incremental effect of the last optimization.
 Generated by timings\_analysis/plot\_timings.py from the exact columns in
 timings.csv, paired within each benchmark and Run ID, without further
 aggregation. There are 42 valid pairs, all faster, and 12 excluded pairs.
-27 speedups exceed 1.100x. All 15 remaining gains are in the hatched inclusive
-1.001--1.100 interval; the interval is not an average. These thresholds group
+27 speedups exceed 1.100x. All 15 remaining gains are in the inclusive
+1.001--1.100 interval. The chart displays all 42 valid datasets individually. These thresholds group
 observations for presentation and are not optimizer selection rules.
 The speedup range is 1.030x (k1500) to 3.612x (t500).
 Repeat-level uncertainty is unavailable; no formal significance test is made.
 Detailed ratios and measured metadata are in timings\_analysis/optimization\_summary.json.}
 \end{frame}
 
-\begin{frame}{Overall gains: different graphs benefit}
-\renewcommand{\motivationtitlefont}{\normalsize\bfseries}
-\renewcommand{\motivationbodyfont}{\small}
-\renewcommand{\motivationpadding}{7pt}
-\renewcommand{\motivationgap}{7pt}
-\renewcommand{\motivationtextgap}{4pt}
-\vspace{8pt}
-\motivationcard{\textcolor{UHred}{27 datasets $\Uparrow$ Larger speedup ($>1.100\times$)}}
-  {Reuse edge hashing, share deduplication and anti-join hashing, and keep TC partitioned.\par
-   \vspace{4pt}
-   \textbf{P131}: large edge table, 8 iterations $\rightarrow$ \textbf{2.604$\times$}.\par
-   \textbf{GRID150}: 300 iterations $\rightarrow$ \textbf{2.649$\times$}, saving \textbf{35.246 s}.\par
-   \textbf{t500}: largest relative gain, \textbf{3.612$\times$}, saves \textbf{0.269 s}.}{UHred!6}
-\motivationcard{\textcolor{red1}{15 datasets $\uparrow$ Small speedup ($1 < {}\mathrm{speedup}\leq 1.100\times$)}}
-  {\textbf{k1000, k1500, k2000}: 1 iteration; only 1.030--1.038$\times$.}{UHblack!3}
-\motivationcard{\textcolor{UHblack!70}{0 datasets $\downarrow$ Slowdown ($<1\times$)}}
-  {All 42 valid timing pairs improve over Base.}{UHblack!3}
-\note{The combined configuration helps different graph structures; the individual
-analyses suggest complementary mechanisms rather than one universal metadata
-threshold. P131 has 10,596,936 edges and 8 productive iterations: Base 4.901 s,
-combined 1.882 s, 2.604x. GRID150 has 45,300 edges, 131,675,775 closure pairs
-and 300 iterations: 56.624 to 21.378 s, 2.649x, saving 35.246 s.
-The dense complete graphs k1000, k1500 and k2000 each have one iteration
-and speedups of approximately 1.038x, 1.030x and 1.038x. Their candidate counts
-are high; candidate-dominated runtime is a plausible explanation for modest
-gains, not a measured cost breakdown.
-All 42 valid pairs improve; this is not evidence about the 12 excluded pairs
-and does not establish statistical significance. The largest relative gain,
-t500, changes 0.372 to 0.103 s, saving 0.269 s (3.612x). The largest absolute
-saving is GRID150 at 35.246 s. Relative speedup and seconds saved answer
-different questions. The metadata source is benchmark\_runner/dataset\_metadata/
-tc\_datasets\_measured.csv. Closure-derived characteristics require estimation
-or sampling for optimizer decisions before execution.}
-\end{frame}
+% \begin{frame}{Overall gains: different graphs benefit}
+% \renewcommand{\motivationtitlefont}{\normalsize\bfseries}
+% \renewcommand{\motivationbodyfont}{\small}
+% \renewcommand{\motivationpadding}{7pt}
+% \renewcommand{\motivationgap}{7pt}
+% \renewcommand{\motivationtextgap}{4pt}
+% \vspace{8pt}
+% \motivationcard{\textcolor{UHred}{27 datasets $\Uparrow$ Larger speedup ($>1.100\times$)}}
+%   {Reuse edge hashing, share deduplication and anti-join hashing, and keep TC partitioned.\par
+%    \vspace{4pt}
+%    \textbf{P131}: large edge table, 8 iterations $\rightarrow$ \textbf{2.604$\times$}.\par
+%    \textbf{GRID150}: 300 iterations $\rightarrow$ \textbf{2.649$\times$}, saving \textbf{35.246 s}.\par
+%    \textbf{t500}: largest relative gain, \textbf{3.612$\times$}, saves \textbf{0.269 s}.}{UHred!6}
+% \motivationcard{\textcolor{red1}{15 datasets $\uparrow$ Small speedup ($1 < {}\mathrm{speedup}\leq 1.100\times$)}}
+%   {\textbf{k1000, k1500, k2000}: 1 iteration; only 1.030--1.038$\times$.}{UHblack!3}
+% \motivationcard{\textcolor{UHblack!70}{0 datasets $\downarrow$ Slowdown ($<1\times$)}}
+%   {All 42 valid timing pairs improve over Base.}{UHblack!3}
+% \note{The combined configuration helps different graph structures; the individual
+% analyses suggest complementary mechanisms rather than one universal metadata
+% threshold. P131 has 10,596,936 edges and 8 productive iterations: Base 4.901 s,
+% combined 1.882 s, 2.604x. GRID150 has 45,300 edges, 131,675,775 closure pairs
+% and 300 iterations: 56.624 to 21.378 s, 2.649x, saving 35.246 s.
+% The dense complete graphs k1000, k1500 and k2000 each have one iteration
+% and speedups of approximately 1.038x, 1.030x and 1.038x. Their candidate counts
+% are high; candidate-dominated runtime is a plausible explanation for modest
+% gains, not a measured cost breakdown.
+% All 42 valid pairs improve; this is not evidence about the 12 excluded pairs
+% and does not establish statistical significance. The largest relative gain,
+% t500, changes 0.372 to 0.103 s, saving 0.269 s (3.612x). The largest absolute
+% saving is GRID150 at 35.246 s. Relative speedup and seconds saved answer
+% different questions. The metadata source is benchmark\_runner/dataset\_metadata/
+% tc\_datasets\_measured.csv. Closure-derived characteristics require estimation
+% or sampling for optimizer decisions before execution.}
+% \end{frame}
 
 % Bridge from total speedup to incremental contributions.
 \begin{frame}{Which optimization causes the speedup?}
@@ -976,18 +941,18 @@ characteristics associated with its larger gains.}
 \begin{columns}[c,onlytextwidth]
 \begin{column}{0.58\textwidth}
 \centering
-\includegraphics[width=0.9\linewidth]{timings_analysis/charts/base_to_edge/speedup_scatter.pdf}
+\includegraphics[width=0.9\linewidth]{timings_analysis/charts/base_to_edge/runtime_scatter.pdf}
 \end{column}
 \begin{column}{0.40\textwidth}
 \renewcommand{\motivationtitlefont}{\small\bfseries}
 \renewcommand{\motivationbodyfont}{\footnotesize}
 \renewcommand{\motivationpadding}{7pt}
 \motivationcard{\textcolor{UHred}{6 datasets: large speedup\\($\geq 1.153\times$)}}
-  {\textbar edge\textbar\ $\geq 50{,}000$\\
-   AND rule instances / \textbar edge\textbar\ $\leq 32$\par
-   \vspace{6pt}
-   Reusing a large edge hash table saves more work. The speedup is substantial
+  {Reusing a large edge hash table saves more work. The speedup is substantial
    when this saving is large relative to candidate processing.}{UHred!6}
+\motivationcard{8 datasets: small slowdowns}
+  {The largest relative slowdown adds just 1 ms (\texttt{m4\_2048}).
+   When hashing savings are small, overhead or timing variation may outweigh them.}{UHblack!6}
 \end{column}
 \end{columns}
 \note{The supplied chart compares the exact timings.csv columns datafusion-Base
@@ -998,80 +963,36 @@ or invalid pairs. Speedup is Base runtime divided by Base-Edge runtime:
 1x is equal runtime, above 1x favors Base-Edge, and below 1x is a regression.
 The six largest speedups are P131 (1.983x), b19 (1.503x), b18 (1.439x),
 b17 (1.298x), TREE11 (1.200x), and P279 (1.153x).
-The scatterplot shows every valid pair separately; the horizontal line at 1x represents
-equal runtime, and points above it favor Edge. Runtime uses a logarithmic x axis;
-speedup uses a linear y axis. Twenty-eight datasets have
+The scatterplot shows every valid pair separately, with Base runtime on the x
+axis and Base+Edge runtime on the y axis. Both axes use identical logarithmic
+scales; the diagonal marks equal runtime and points below it favor Edge. Twenty-eight datasets have
 speedups from 1.001x to 1.043x; eight datasets have speedups below 1x.
 Repeat-level timings and uncertainty are not provided in the chart's CSV source.
 The metadata rule selects TREE11, b17, b18, b19, P131 and P279.
-Chart: timings\_analysis/charts/base\_to\_edge/speedup\_scatter.pdf.}
+Chart: timings\_analysis/charts/base\_to\_edge/runtime\_scatter.pdf.}
 \end{frame}
 
 % Explain when Edge reuse helps.
-\begin{frame}{When does Edge reuse help most?}
-\renewcommand{\motivationtitlefont}{\normalsize\bfseries}
-\renewcommand{\motivationbodyfont}{\small}
-\renewcommand{\motivationpadding}{7pt}
-\renewcommand{\motivationgap}{7pt}
-\renewcommand{\motivationtextgap}{4pt}
-\vspace{8pt}
-\motivationcard{\textcolor{UHred}{6 datasets $\Uparrow$ Large speedup ($\geq 1.153\times$)}}
-  {\textbf{\textbar edge\textbar\ $\geq 50{,}000$ \quad AND \quad rule instances / \textbar edge\textbar\ $\leq 32$}\par
-   \vspace{5pt}
-   Reusing a large edge hash table saves more work. The speedup is substantial
-   when this saving is large relative to candidate processing.}{UHred!6}
-\motivationcard{\textcolor{red1}{28 datasets $\uparrow$ Small speedup (1.001--1.043$\times$)}}
-  {}{UHblack!3}
-\motivationcard{\textcolor{UHblack!70}{8 datasets $\downarrow$ Small slowdown ($< 1\times$)}}
-  {Slowdowns are tiny in absolute time.\par
-   \textbf{m4\_2048}, the largest relative slowdown, adds only
-   \textbf{0.001 second (1 ms)}.}{UHblack!3}
-\note{The rule edge >= 50,000 AND rule\_instances / edge <= 32 selects
-exactly TREE11, b17, b18, b19, P131 and P279 out of the 54 datasets.
-The chart's three groups are six large speedups, 28 small speedups, and eight
-small slowdowns. The largest relative slowdown, m4\_2048, adds only 0.001 second
-(1 millisecond) in absolute runtime.
-Rule instances count logical rule-body matches, including candidates later
-discarded; dividing by edge count measures candidate-generation work per input
-edge. The measured metadata (edge; edge/nodes; iterations; rule instances/edge)
-are: TREE11 (71,263; 1.00; 11; 10.37), b17 (131,070; 1.00; 16; 15.00),
-b18 (262,142; 1.00; 17; 16.00), b19 (524,286; 1.00; 18; 17.00),
-P131 (10,596,936; 1.05; 8; 3.92), P279 (3,127,933; 1.23; 22; 28.72).
-The speedups on the Edge results chart use the reported CSV timings, as documented in that
-chart, without repeat-level uncertainty or a formal significance test.
-Comparing Base.json and Base+Edge.json, the only plan difference is a recursive
-HASHJOIN becoming REUSEEDBHASHJOIN. Saving edge hash builds is a mechanism-based
-interpretation; timings alone do not establish the cost breakdown.
-Dense k1000 and long-path p1000 illustrate high candidate work. Small, shallow
-m4\_2048 has little hash-building work to save. P40 is large and sparse but has
-approximately 2,171 rule instances per edge and 127 iterations; its runs timed
-out, so its speedup cannot be assessed.
-An alternative descriptive rule, nodes >= 50,000 AND iterations <= 32, also
-selects exactly these six: large, sparse graphs with shallow reachability.
-The group includes cyclic and acyclic graphs and very different maximum
-degrees, so cyclicity and maximum degree are weaker discriminators.
-Both rules fit this benchmark collection; numerical thresholds require
-validation on additional datasets. Rule instances and iterations are
-closure-derived and would require estimates or sampling before execution.}
-\end{frame}
+
 
 % Individual contribution: add AAJ to Base+Edge.
 \begin{frame}{Adding AAJ: mostly small gains}
 \begin{columns}[c,onlytextwidth]
 \begin{column}{0.58\textwidth}
 \centering
-\includegraphics[width=0.9\linewidth]{timings_analysis/charts/edge_to_aaj/speedup_scatter.pdf}
+\includegraphics[width=0.9\linewidth]{timings_analysis/charts/edge_to_aaj/runtime_scatter.pdf}
 \end{column}
 \begin{column}{0.40\textwidth}
 \renewcommand{\motivationtitlefont}{\small\bfseries}
 \renewcommand{\motivationbodyfont}{\footnotesize}
 \renewcommand{\motivationpadding}{7pt}
 \motivationcard{\textcolor{UHred}{4 datasets: larger speedup\\($>1.062\times$)}}
-  {$|TC|$ / productive rounds $\geq 2$M\\
-   AND rule instances / $|TC|$ $\leq 32$\par
-   \vspace{6pt}
+  {
    AAJ shares hashing work between deduplication and anti join.
    A large TC makes separate anti-join hashing expensive; candidate processing can dilute the saving.}{UHred!6}
+\motivationcard{TREE11: 1 ms slower}
+  {No duplicate or previously seen pairs are discarded, so there is little filtering work to save.
+   The change from 65 to 66 ms may reflect timing variation.}{UHblack!6}
 \end{column}
 \end{columns}
 \note{Generated with timings\_analysis/plot\_timings.py from timings.csv.
@@ -1081,70 +1002,31 @@ Four speedups exceed 1.062: G5K 1.187x, G10K 1.137x,
 P131 1.105x, P279 1.086x. The 37 other gains include 36 in the
 hatched 1.001--1.062 interval and m256\_32 at approximately 1.0004x, displayed separately
 and rounded to 1.000x. TREE11 is the only slowdown, 0.984848485x.
-The scatterplot shows every valid pair, with logarithmic reference runtime on
-the x axis and linear speedup on the y axis. Above 1x favors AAJ.
+The scatterplot shows every valid pair, with Base+Edge runtime on the x axis
+and Base+Edge+AAJ runtime on the y axis. Both axes use identical logarithmic
+scales; the diagonal marks equal runtime and points below it favor AAJ.
 No significance test is available.
 Joined timings and measured metadata are in timings\_analysis/optimization\_summary.json.}
 \end{frame}
 
-\begin{frame}{When does AAJ help most?}
-\renewcommand{\motivationtitlefont}{\normalsize\bfseries}
-\renewcommand{\motivationbodyfont}{\small}
-\renewcommand{\motivationpadding}{7pt}
-\renewcommand{\motivationgap}{7pt}
-\renewcommand{\motivationtextgap}{4pt}
-\vspace{8pt}
-\motivationcard{\textcolor{UHred}{4 datasets $\Uparrow$ Larger speedup ($>1.062\times$)}}
-  {$|TC|$ / productive rounds $\geq 2{,}000{,}000$ \quad AND \quad rule instances / $|TC|$ $\leq 32$\par
-   \vspace{5pt}
-   AAJ shares hashing work between deduplication and anti join.
-   A large TC makes separate anti-join hashing expensive; candidate processing can dilute the saving.}{UHred!6}
-\motivationcard{\textcolor{red1}{37 datasets $\uparrow$ Small speedup ($1 < {}\mathrm{speedup}\leq 1.062\times$)}}
-  {}{UHblack!3}
-\motivationcard{\textcolor{UHblack!70}{1 dataset $\downarrow$ Small slowdown ($<1\times$)}}
-  {\textbf{TREE11}: 0.985$\times$, adding only \textbf{0.001 second (1 ms)}.}{UHblack!3}
-\note{The candidate metadata rule TC size / productive rounds >= 2,000,000
-AND rule instances / TC size <= 32 selects exactly G5K, G10K, P131 and P279
-among the 42 datasets with valid AAJ timings, with no false positives or
-false negatives in this collection. Across all 54 metadata records it also
-selects P40, whose timed-out runs prevent speedup assessment. This replaces
-the previous large-closure/shallow-recursion condition with average useful
-output per round and candidate amplification. Productive rounds include the
-initial edge-derived result and exclude the final empty result. Average new
-TC pairs per round and rule instances per TC pair are respectively G5K
-(2.248 million; 5.008), G10K (14.286 million; 9.981), P131 (4.981 million;
-1.042), and P279 (3.534 million; 1.156). Both this and the previous condition
-fit the measured collection; improved out-of-sample prediction is not established.
-Their (TC size; iterations) are G5K (24,730,729; 11), G10K (100,000,000; 7),
-P131 (39,845,940; 8), P279 (77,740,410; 22).
-GRID150 is an important counterexample to closure size alone: 131,675,775 pairs,
-300 iterations, but only 1.053x AAJ speedup. Dense k2000 discards about 99.9 percent
-of candidates in aggregation but gains only 1.018x, so duplicate fraction alone
-does not identify the larger gains. These are descriptive associations, not a
-validated optimizer rule or a measured cost breakdown. AAJ combines the
-deduplication and anti-join work as introduced earlier in this deck.
-The closure-derived metadata would require estimates or sampling before execution.
-TREE11's CSV runtimes are 0.065 s with Edge and 0.066 s with AAJ.
-No repeat-level uncertainty or significance test is available.}
-\end{frame}
+
 
 % Individual contribution: add PartTC to Base+Edge+AAJ.
 \begin{frame}{Adding PartTC: gains across many datasets}
 \begin{columns}[c,onlytextwidth]
 \begin{column}{0.58\textwidth}
 \centering
-\includegraphics[width=0.9\linewidth]{timings_analysis/charts/aaj_to_parttc/speedup_scatter.pdf}
+\includegraphics[width=0.9\linewidth]{timings_analysis/charts/aaj_to_parttc/runtime_scatter.pdf}
 \end{column}
 \begin{column}{0.40\textwidth}
 \renewcommand{\motivationtitlefont}{\small\bfseries}
 \renewcommand{\motivationbodyfont}{\footnotesize}
 \renewcommand{\motivationpadding}{7pt}
 \motivationcard{\textcolor{UHred}{24 datasets: larger speedup\\($>1.070\times$)}}
-  {$|TC|\geq 100{,}000$\\
-   AND iterations $\geq 16$\par
-   Selects \textbf{16 of the 24} larger gains.\par
-   \vspace{6pt}
-   Reusing TC partitions avoids repeating work as TC grows over many iterations.}{UHred!6}
+  {Reusing TC partitions avoids repeating work as TC grows over many iterations.}{UHred!6}
+\motivationcard{2 datasets: 0.3--0.5\% slower}
+  {Both finish in just two iterations, limiting partition reuse.
+   Small overheads or timing variation may explain the extra 37--46 ms.}{UHblack!6}
 \end{column}
 \end{columns}
 \note{Generated with timings\_analysis/plot\_timings.py from timings.csv.
@@ -1154,68 +1036,51 @@ Base+Edge+AAJ+PartTC. There are 42 valid pairs and 12 exclusions.
 hatched 1.001--1.070 range and k1000 at approximately 1.0008x, displayed separately
 and rounded to 1.001x. Its unrounded value falls below the condensed interval.
 Two datasets regress: u2000\_1000000 and u2000\_500000.
-The scatterplot shows every valid pair, with logarithmic reference runtime on
-the x axis and linear speedup on the y axis. Above 1x favors PartTC.
+The scatterplot shows every valid pair, with Base+Edge+AAJ runtime on the x axis
+and Base+Edge+AAJ+PartTC runtime on the y axis. Both axes use identical logarithmic
+scales; the diagonal marks equal runtime and points below it favor PartTC.
 All ratios use reported CSV timings without
 further aggregation or repeat-level uncertainty. Detailed values and measured
 metadata are in timings\_analysis/optimization\_summary.json.}
 \end{frame}
 
-\begin{frame}{When does PartTC help most?}
-\renewcommand{\motivationtitlefont}{\normalsize\bfseries}
-\renewcommand{\motivationbodyfont}{\small}
-\renewcommand{\motivationpadding}{7pt}
-\renewcommand{\motivationgap}{7pt}
-\renewcommand{\motivationtextgap}{4pt}
-\vspace{8pt}
-\motivationcard{\textcolor{UHred}{24 datasets $\Uparrow$ Larger speedup ($>1.070\times$)}}
-  {$|TC|\geq 100{,}000$ \quad AND \quad iterations $\geq 16$\par
-   Selects \textbf{16 of the 24} larger gains\par
-   \vspace{4pt}
-   Reusing TC partitions avoids repeating work as TC grows over many iterations.
-   % Other graphs benefit too: \textbf{t500} reaches \textbf{3.641$\times$} with 1 iteration.
-  }{UHred!6}
-\motivationcard{\textcolor{red1}{16 datasets $\uparrow$ Small speedup ($1 < {}\mathrm{speedup}\leq 1.070\times$)}}
-  {}{UHblack!3}
-\motivationcard{\textcolor{UHblack!70}{2 datasets $\downarrow$ Small slowdown ($<1\times$)}}
-  {\textbf{u2000\_1000000}: 0.046 s; \textbf{u2000\_500000}: 0.037 s.\par
-   Both have only \textbf{2 iterations}.}{UHblack!3}
-\note{The descriptive rule TC size >= 100,000 AND iterations >= 16 selects
-16 of the 24 speedups above 1.070x among the 42 valid PartTC comparisons,
-with zero false positives and eight false negatives. It describes a subset
-of the larger gains, not a necessary condition for benefit. Iterations use
-the metadata convention: include the initial edge-derived result and exclude
-the final empty result. The thresholds are fitted to this benchmark collection
-and require independent validation. Closure-derived inputs need estimates
-or sampling before execution. Detailed checks are in
-timings\_analysis/parttc\_classifier\_candidates.csv.
-PartTC keeps accumulated TC hash-partitioned and partitions new output,
-as introduced in the implementation slides. Avoiding repeated repartitioning
-is a mechanism-based interpretation, not an established runtime cost breakdown.
-GRID150 has 131,675,775 closure pairs and 300 productive iterations; its CSV
-runtimes are 53.811 s with AAJ and 21.378 s with PartTC (2.517x).
-p1000 has 999 iterations and 499,500 closure pairs; 37.620 s becomes 30.649 s,
-saving 6.971 s (1.227x). Long-iteration graphs are among the beneficiaries,
-but the largest relative gain, t500, has only one iteration: 0.375 s
-becomes 0.103 s (3.641x, saving 0.272 s). The final empty round is excluded
-from the metadata iteration count. Do not infer an exact selection condition
-from iteration count alone. The larger-gain group also contains shallow trees,
-random graphs, and Wikidata graphs.
-The two regressions are u2000\_1000000: 16.535 to 16.581 s (0.997x), and
-u2000\_500000: 7.576 to 7.613 s (0.995x). Both have two productive iterations
-and four million closure pairs. These small differences have no significance
-test; repeat-level variability is unavailable in the CSV. The closure-derived
-metadata come from dataset\_metadata/tc\_datasets\_measured.csv in benchmark\_runner.}
+
+
+\begin{frame}{Adding HashTC: results}
+\centering
+{\Large\color{UHblack!60}Results to be added\par}
+\vspace{0.5cm}
+{\small Base+Edge versus Base+Edge+HashTC\par}
 \end{frame}
 
-\begin{frame}{Takeaway: optimization impact depends strongly on the dataset}
+\begin{frame}{C-type datasets: a directed cycle}
+\centering
+\begin{tikzpicture}[
+  vertex/.style={circle,draw=UHred,fill=UHred!6,minimum size=0.65cm,
+    inner sep=0pt,font=\small,text=UHblack},
+  cycle edge/.style={-latex,draw=UHblack!75,line width=0.9pt,shorten <=2pt,shorten >=2pt}]
+  \foreach \i in {0,...,9} {
+    \node[vertex] (cycle\i) at ({90-36*\i}:2.3cm) {\i};
+  }
+  \foreach \i in {0,...,9} {
+    \pgfmathtruncatemacro{\nextvertex}{mod(\i+1,10)}
+    \draw[cycle edge] (cycle\i) -- (cycle\nextvertex);
+  }
+\end{tikzpicture}
+\par\vspace{0.2cm}
+{\small Ten-node analogue: $i\longrightarrow(i+1)\bmod 10$.\par}
+\note{Each vertex has one outgoing edge to its successor. The edge from 9
+to 0 closes the directed cycle. This is a ten-node analogue of the C-type datasets.}
+\end{frame}
+
+\begin{frame}{Takeaway: optimization impact depends on the dataset}
 \renewcommand{\motivationtitlefont}{\small\bfseries}
 \renewcommand{\motivationbodyfont}{\footnotesize}
 \renewcommand{\motivationpadding}{6pt}
 \renewcommand{\motivationgap}{5pt}
 \renewcommand{\motivationtextgap}{3pt}
 \vspace{3pt}
-{\large\bfseries\color{UHblack}Signs a workload may benefit:\par}
+{\large\bfseries\color{UHblack}Different datasets (graph shapes) benefit from different plans and optimizations\par}
 \vspace{5pt}
 \motivationcard{Edge reuse: large edge table, little candidate work per edge}
   {\textbar edge\textbar\ $ \geq$  $50{,}000$ and rule instances $/$ \textbar edge\textbar\   $\leq$  32 marked all six large speedups.}{UHred!6}
@@ -1225,7 +1090,9 @@ metadata come from dataset\_metadata/tc\_datasets\_measured.csv in benchmark\_ru
   {$|TC|\geq 100$K and iterations $\geq 16$ marked 16 of 24 larger gains.}{UHred!6}
 \vspace{3pt}
 {\footnotesize\color{UHblack!75}
-Combined, the optimizations improved all 42 datasets.}
+Combined, the optimizations improved all 42 datasets.\par}
+\vspace{4pt}
+{\small\bfseries\color{UHred}The fastest execution requires choosing the right plan and optimizations for the workload.\par}
 \note{The metadata rules summarize patterns in this benchmark collection. The
 Edge rule selected exactly six datasets with large speedups. The AAJ rule
 selected four larger gains among valid timings; it also selects P40, whose
@@ -1255,7 +1122,7 @@ metadata may need estimation or sampling before execution.}
 }
 
 % Retained at the end as an optional explanation of Hash Repartition.
-\begin{frame}{Hash Repartition operator}
+\begin{frame}{Hash repartition operator}
 \centering
 \begin{tikzpicture}[text=UHblack,
   chunk/.style={draw=UHblack!35,fill=UHblack!3,rounded corners=3pt,
@@ -1315,6 +1182,52 @@ metadata may need estimation or sampling before execution.}
     -- (10.15,-1.1) -- (10.15,-0.85);
   \node[anchor=north,font=\large,text=UHred] at (9.2,-1.2)
     {$\delta TC = \delta TC_{i}$};
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{TC in memory}
+\centering
+\begin{tikzpicture}[text=UHblack,x=0.95cm,y=0.8cm,
+  chunk/.style={draw=UHblack!35,fill=UHblack!3,rounded corners=3pt,
+    minimum width=1.9cm,minimum height=1.15cm,font=\normalsize},
+  plan edge/.style={draw=UHblack!75,line width=0.8pt}]
+  % The join plan produces the next iteration's chunk.
+  \draw[fill=UHred!6,draw=UHblack!15,rounded corners=4pt]
+    (-0.95,0.95) rectangle (4.65,4.95);
+  \node[anchor=west,font=\normalsize\bfseries] at (-0.55,4.5) {Join plan};
+  \node[font=\normalsize] (insertAAJ) at (1.65,3.85) {AAJ};
+  \node[align=center,font=\scriptsize,inner sep=1pt] (insertcandidaterepartition) at (0.6,3.3)
+    {Hash\\Repartition};
+  \node[font=\footnotesize] (insertprojection) at (0.6,2.7) {$\pi_{\texttt{src},\texttt{dst}}$};
+  \node[font=\Large] (insertjoin) at (0.6,2.0) {$\bowtie$};
+  \node[font=\footnotesize] (insertedge) at (-0.2,1.35) {\texttt{edge}};
+  \node[font=\footnotesize] (insertdelta) at (1.5,1.35) {$\delta TC$};
+  \node[align=center,font=\scriptsize,draw=UHred,fill=UHred!12,
+    rounded corners=3pt,inner sep=4pt] (insertrepartition) at (3.35,3.1)
+    {Hash\\Repartition};
+  \node[font=\footnotesize] (insertTC) at (3.35,1.8) {$TC$};
+  \draw[plan edge] (insertAAJ) -- (insertcandidaterepartition);
+  \draw[plan edge] (insertcandidaterepartition) -- (insertprojection);
+  \draw[plan edge] (insertprojection) -- (insertjoin);
+  \draw[plan edge] (insertjoin) -- (insertedge);
+  \draw[plan edge] (insertjoin) -- (insertdelta);
+  \draw[plan edge] (insertAAJ) -- (insertrepartition);
+  \draw[plan edge] (insertrepartition) -- (insertTC);
+
+  \node[chunk] at (0,6.8) {$\delta TC_{0}$};
+  \node[chunk] at (2.3,6.8) {$\delta TC_{1}$};
+  \node[chunk] at (4.6,6.8) {$\delta TC_{2}$};
+  \node[font=\Large] at (6.3,6.8) {$\cdots$};
+  \node[chunk] at (8,6.8) {$\delta TC_{i}$};
+  \node[chunk,draw=UHred,fill=UHred!10] (tcnext) at (10.3,6.8) {};
+  \draw[UHblack!65,line width=0.9pt]
+    (-1,7.8) -- (-1,8.05) -- (11.3,8.05) -- (11.3,7.8);
+  \node[anchor=south,font=\large] at (5.15,8.15)
+    {$TC = \displaystyle\bigcup_{k=0}^{i} \delta TC_{k}$};
+  \draw[-latex,UHred,line width=1.2pt,rounded corners=5pt]
+    (insertAAJ.north) -- (1.65,5.35) -- (10.3,5.35) -- (tcnext.south);
+  \node[font=\small,text=UHred,anchor=south] at (7,5.5) {Insert output};
+
 \end{tikzpicture}
 \end{frame}
 

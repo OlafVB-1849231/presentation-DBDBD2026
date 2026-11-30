@@ -1,9 +1,10 @@
-"""Create five charts per optimization: python plot_timings.py [CSV] [--output-dir DIR].
+"""Create six charts per optimization: python plot_timings.py [CSV] [--output-dir DIR].
 
 Each comparison gets its own subfolder with PDFs and a TXT range list.
 PNG/SVG files in the output directory are removed after successful chart generation.
 Edit COMPARISONS below to change columns, folder names, and inclusive condensed ranges.
 Missing comparison columns are reported and skipped; unrelated timings are never substituted.
+For the HashTC to AAJ-PartTC comparison, use python plot_timings.py timingsHashTC.csv.
 """
 
 import argparse
@@ -34,6 +35,10 @@ COMPARISONS = [
     {"folder": "base_to_edge_aaj_parttc",
      "reference": "datafusion-Base", "candidate": "datafusion-Base-Edge-AAJ-PartTC",
      "condensed_range": (1.001, 1.100)},
+    {"folder": "hashtc_to_aaj_parttc",
+     "reference": "datafusion-Base-Edge-HashTC",
+     "candidate": "datafusion-Base-Edge-AAJ-PartTC",
+     "condensed_range": (1.001, 1.062)},
 ]
 
 
