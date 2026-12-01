@@ -1,0 +1,4 @@
+Benchmarks,Run,Description,Started,Completed,Case bundles,Threads,datafusion-Base,datafusion-Base-AAJ,datafusion-Base-Edge,datafusion-Base-Edge-AAJ-PartTC,datafusion-Base-PartTC
+TC on G5K,20261201T111805Z-95-31701,—,2026-12-01T11:18:05Z,2026-12-01T11:19:49Z,5,14,3.127 s ,2.652 s ,3.162 s ,2.354 s ,2.766 s 
+TC on GRID150,20261201T111950Z-10208-6626,—,2026-12-01T11:19:50Z,2026-12-01T11:37:25Z,5,14,54.776 s ,52.266 s ,54.726 s ,19.327 s ,23.325 s 
+TC on P131,20261201T113726Z-103145-13963,—,2026-12-01T11:37:26Z,2026-12-01T11:39:31Z,5,14,4.833 s ,4.615 s ,2.411 s ,1.857 s ,4.533 s

@@ -892,48 +892,47 @@ Detailed ratios and measured metadata are in timings\_analysis/optimization\_sum
 % or sampling for optimizer decisions before execution.}
 % \end{frame}
 
-% Bridge from total speedup to incremental contributions.
+% Compare individual optimization speedups against Base.
 \begin{frame}{Which optimization causes the speedup?}
-\vspace{8pt}
-{\small\bfseries Ablation study: add one optimization at a time\par}
-\vspace{10pt}
+\vspace{4pt}
+{\small\bfseries Ablation study: each optimization compared with Base\par}
+\vspace{5pt}
 \centering
 \begin{tikzpicture}[text=UHblack,
   stage/.style={draw=UHblack!20,fill=UHblack!3,rounded corners=4pt,
     minimum width=2.5cm,minimum height=0.8cm,font=\small\bfseries},
   contribution flow/.style={-latex,UHred,line width=1.2pt}]
-  \node[stage] (contribbase) at (0,0) {Base};
-  \node[stage,fill=UHred!6] (contribedge) at (3.4,0) {+ Edge};
-  \node[stage,fill=UHred!6] (contribaaj) at (6.8,0) {+ AAJ};
-  \node[stage,fill=UHred!6] (contribpart) at (10.2,0) {+ PartTC};
+  \node[stage] (contribbase) at (5.1,1.3) {Base};
+  \node[stage,fill=UHred!6] (contribedge) at (1.7,0) {+ Edge};
+  \node[stage,fill=UHred!6] (contribaaj) at (5.1,0) {+ AAJ};
+  \node[stage,fill=UHred!6] (contribpart) at (8.5,0) {+ PartTC};
   \draw[contribution flow] (contribbase) -- (contribedge);
-  \draw[contribution flow] (contribedge) -- (contribaaj);
-  \draw[contribution flow] (contribaaj) -- (contribpart);
+  \draw[contribution flow] (contribbase) -- (contribaaj);
+  \draw[contribution flow] (contribbase) -- (contribpart);
 \end{tikzpicture}
-\par\vspace{10pt}
-{\small Each step compares consecutive configurations. Their speedups multiply to the total gain.\par}
-\vspace{12pt}
+\par\vspace{5pt}
+{\small Speedup relative to Base; Combined enables Edge, AAJ and PartTC together.\par}
+\vspace{6pt}
 {\small
 \renewcommand{\arraystretch}{1.8}
 \begin{tabular*}{0.92\textwidth}{@{}l@{\extracolsep{\fill}}rrrr@{}}
     \textbf{Dataset} & \textbf{Edge} & \textbf{AAJ} & \textbf{PartTC} & \textbf{Combined}\\
     \hline
-    P131 & \textcolor{UHred}{\textbf{1.983$\times$}} & 1.105$\times$ & 1.189$\times$ & 2.604$\times$\\
-    G5K & 0.994$\times$ & \textcolor{UHred}{\textbf{1.187$\times$}} & 1.118$\times$ & 1.320$\times$\\
-    GRID150 & 0.999$\times$ & 1.053$\times$ & \textcolor{UHred}{\textbf{2.517$\times$}} & 2.649$\times$\\
+    P131 & \textcolor{UHred}{\textbf{2.005$\times$}} & 1.047$\times$ & 1.066$\times$ & 2.603$\times$\\
+    G5K & 0.989$\times$ & \textcolor{UHred}{\textbf{1.179$\times$}} & 1.131$\times$ & 1.328$\times$\\
+    GRID150 & 1.001$\times$ & 1.048$\times$ & \textcolor{UHred}{\textbf{2.348$\times$}} & 2.834$\times$\\
 \end{tabular*}\par}
-\vspace{10pt}
+\vspace{5pt}
 {\small\bfseries Different graphs benefit from different optimizations.\par}
-\note{These are ratios of the reported CSV timings for the same dataset and
-Run ID. Edge = Base / Base+Edge; AAJ = Base+Edge / Base+Edge+AAJ;
-PartTC = Base+Edge+AAJ / Base+Edge+AAJ+PartTC. Their exact product equals
-Base / Base+Edge+AAJ+PartTC. Displayed values are rounded to three decimals.
-The highlighted cell is the largest incremental speedup for each illustrated
-dataset; it does not imply that the other optimizations have no effect.
-This comparison is conditional on the order of addition, rather than a full
-factorial analysis of independent effects or interactions. We next inspect
-Edge, AAJ and PartTC in that order, showing each contribution and the graph
-characteristics associated with its larger gains.}
+\note{Source: timings\_analysis/IndividualOptimizations.csv.
+Each speedup divides the reported Base runtime by the runtime with only
+Edge, only AAJ, or only PartTC enabled for the same dataset and Run ID.
+Combined = Base / Base+Edge+AAJ+PartTC. Values are rounded to three decimals.
+These individual speedups do not multiply to the combined speedup.
+The highlighted cell is the largest individual speedup for each dataset.
+This comparison measures each optimization against Base; the following
+slides instead inspect incremental contributions in the order Edge, AAJ,
+then PartTC. Repeat-level variability is unavailable.}
 \end{frame}
 
 % Individual contribution: add Edge to Base.
@@ -976,6 +975,9 @@ Chart: timings\_analysis/charts/base\_to\_edge/runtime\_scatter.pdf.}
 
 
 % Individual contribution: add AAJ to Base+Edge.
+
+
+% AAJ results with the join plan from slide 6.
 \begin{frame}{Adding AAJ: mostly small gains}
 \begin{columns}[c,onlytextwidth]
 \begin{column}{0.58\textwidth}
@@ -983,6 +985,7 @@ Chart: timings\_analysis/charts/base\_to\_edge/runtime\_scatter.pdf.}
 \includegraphics[width=0.9\linewidth]{timings_analysis/charts/edge_to_aaj/runtime_scatter.pdf}
 \end{column}
 \begin{column}{0.40\textwidth}
+\vspace*{0.35cm}
 \renewcommand{\motivationtitlefont}{\small\bfseries}
 \renewcommand{\motivationbodyfont}{\footnotesize}
 \renewcommand{\motivationpadding}{7pt}
@@ -990,9 +993,37 @@ Chart: timings\_analysis/charts/base\_to\_edge/runtime\_scatter.pdf.}
   {
    AAJ shares hashing work between deduplication and anti join.
    A large TC makes separate anti-join hashing expensive; candidate processing can dilute the saving.}{UHred!6}
-\motivationcard{TREE11: 1 ms slower}
-  {No duplicate or previously seen pairs are discarded, so there is little filtering work to save.
-   The change from 65 to 66 ms may reflect timing variation.}{UHblack!6}
+\motivationcard{Join plan}
+  {\centering
+  \resizebox{0.85\linewidth}{!}{%
+  \begin{tikzpicture}[text=UHblack,
+    every node/.style={font=\footnotesize,inner sep=3pt},
+    plan edge/.style={draw=UHblack!75,line width=0.8pt}]
+    \path[use as bounding box] (-0.25,0.4) rectangle (5.55,-3.65);
+    \node (aajprojection) at (1.1,-1.8) {$\pi_{\texttt{src},\texttt{dst}}$};
+    \node[font=\Large] (aajjoin) at (1.1,-2.6) {$\bowtie$};
+    \node (aajedge) at (0.2,-3.2) {\texttt{edge}};
+    \node (aajdelta) at (2.0,-3.2) {$\delta TC$};
+    \node (aajtc) at (3.8,-0.9) {$TC$};
+    \node[font=\Large,hash build] (aajanti) at (2.2,0) {$\triangleright$};
+    \node[align=center,hash build] (aajdedup) at (1.1,-0.9)
+      {deduplicate\\(aggregate)};
+    \node[font=\scriptsize,text=UHblack!65,anchor=west]
+      at (2.55,0) {anti join};
+    \node[anchor=south east,font=\scriptsize,text=UHblack,inner sep=0pt]
+      at (5.55,-3.65) {\hashbuildlegend};
+    \draw[plan edge] (aajanti) -- (aajdedup);
+    \draw[plan edge] (aajanti) -- (aajtc);
+    \draw[plan edge] (aajdedup) -- (aajprojection);
+    \draw[plan edge] (aajprojection) -- (aajjoin);
+    \draw[plan edge] (aajjoin) -- (aajedge);
+    \draw[plan edge] (aajjoin) -- (aajdelta);
+    \draw[UHred,line width=1.2pt,rounded corners=3pt]
+      ([xshift=-4pt,yshift=-4pt]aajdedup.south west) rectangle
+      ([xshift=4pt,yshift=4pt]aajanti.north east);
+  \end{tikzpicture}}\par
+  }{UHred!6}
+\vspace*{-0.35cm}
 \end{column}
 \end{columns}
 \note{Generated with timings\_analysis/plot\_timings.py from timings.csv.
@@ -1046,11 +1077,15 @@ metadata are in timings\_analysis/optimization\_summary.json.}
 
 
 
-\begin{frame}{Adding HashTC: results}
+\begin{frame}{HashTC versus AAJ+PartTC: runtime comparison}
 \centering
-{\Large\color{UHblack!60}Results to be added\par}
-\vspace{0.5cm}
-{\small Base+Edge versus Base+Edge+HashTC\par}
+\includegraphics[height=0.78\textheight]{timings_analysis/charts/hashtc_to_aaj_parttc/runtime_scatter.pdf}
+\note{Generated from timings\_analysis/timingsHashTC.csv.
+The scatterplot compares 45 valid paired timings: Base+Edge+AAJ+PartTC on
+the x axis and Base+Edge+HashTC on the y axis, both in seconds on identical
+logarithmic scales. The diagonal marks equal runtime. Red points below the
+diagonal indicate that HashTC is faster; grey points favor AAJ+PartTC or
+indicate equal runtime.}
 \end{frame}
 
 \begin{frame}{C-type datasets: a directed cycle}

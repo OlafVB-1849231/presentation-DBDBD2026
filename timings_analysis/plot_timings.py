@@ -38,6 +38,8 @@ COMPARISONS = [
     {"folder": "hashtc_to_aaj_parttc",
      "reference": "datafusion-Base-Edge-HashTC",
      "candidate": "datafusion-Base-Edge-AAJ-PartTC",
+     "runtime_scatter_swap_axes": True,
+     "runtime_scatter_red_reference": True,
      "condensed_range": (1.001, 1.062)},
 ]
 
@@ -257,18 +259,29 @@ def plot_comparison(raw, source_name, output_root, config):
         ax.set_axisbelow(True)
         ax.plot([low, high], [low, high], color="#777875", linestyle="--",
                 linewidth=1, label="Equal runtime", zorder=2)
-        ax.scatter(data[reference], data[candidate], s=38, c=bar_colors,
+        swap_axes = config.get("runtime_scatter_swap_axes", False)
+        x_column, y_column = (candidate, reference) if swap_axes else (reference, candidate)
+        x_label, y_label = (candidate_label, reference_label) if swap_axes else (reference_label, candidate_label)
+        favored_side = "above" if swap_axes else "below"
+        red_reference = config.get("runtime_scatter_red_reference", False)
+        scatter_colors = np.where(values < 1, "#e03c31", "#6b6c6a") if red_reference else bar_colors
+        color_description = (
+            f"Red points indicate {reference_label} is faster; grey points indicate equal runtime or {candidate_label} is faster. "
+            if red_reference else
+            "Red points indicate candidate speedup >= 1x; grey points indicate regressions. "
+        )
+        ax.scatter(data[x_column], data[y_column], s=38, c=scatter_colors,
                    edgecolors="white", linewidths=0.5, alpha=0.85, zorder=3)
-        ax.set_xlabel(f"{reference_label} runtime (seconds)", fontsize=13, labelpad=10)
-        ax.set_ylabel(f"{candidate_label} runtime (seconds)", fontsize=13, labelpad=10)
+        ax.set_xlabel(f"{x_label} runtime (seconds)", fontsize=13, labelpad=10)
+        ax.set_ylabel(f"{y_label} runtime (seconds)", fontsize=13, labelpad=10)
         ax.tick_params(axis="both", which="both", length=0, labelcolor="#1c1d1a", labelsize=11)
         ax.legend(loc="upper left", frameon=False, fontsize=11)
         save_chart(fig, output_dir, "runtime_scatter", metadata(
             "Runtime scatter plot", provenance +
-            f" Each dot represents one dataset: x = {reference} runtime in seconds, "
-            f"y = {candidate} runtime in seconds. Both axes use identical logarithmic scales "
-            "and limits. The dashed y=x line marks equal runtime; points below it favor the candidate. "
-            "Red points indicate candidate speedup >= 1x; grey points indicate regressions. "
+            f" Each dot represents one dataset: x = {x_column} runtime in seconds, "
+            f"y = {y_column} runtime in seconds. Both axes use identical logarithmic scales "
+            f"and limits. The dashed y=x line marks equal runtime; points {favored_side} it favor the candidate. "
+            + color_description +
             "No datasets are condensed or aggregated in this scatter plot."))
         # Show relative differences directly instead of compressing them near y=x.
         fig, ax = plt.subplots(figsize=(8, 6.5), facecolor="white")
