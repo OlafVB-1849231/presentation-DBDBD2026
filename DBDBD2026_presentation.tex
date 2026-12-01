@@ -239,12 +239,61 @@
 
 
 
-\begin{frame}{Problem statement}
+\begin{frame}{Same rule, repeated work}
+\renewcommand{\motivationpadding}{5pt}
+\renewcommand{\motivationgap}{5pt}
+\renewcommand{\motivationtitlefont}{\normalsize\bfseries}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.56\textwidth}
+\motivationcard{Semi-naive evaluation}
+  {{\footnotesize
+  \begin{tabular}{@{}l@{}}
+  $\delta TC \leftarrow \operatorname{deduplicate}(\texttt{edge})$\\
+  $TC \leftarrow \delta TC$\\[4pt]
+  \tikz[remember picture,baseline=(problemwhile.base)]{\node[inner sep=0pt] (problemwhile) {\textbf{while} $\delta TC \ne \varnothing$};}\\
+  \quad \tikz[remember picture,baseline=(problemstep.base)]{
+    \node[fill=UHblack!3,rounded corners=2pt,
+      inner xsep=3pt,inner ysep=2pt,outer sep=0pt] (problemstep)
+      {\scriptsize $\delta TC \leftarrow \operatorname{deduplicate}(\pi_{\texttt{src},\texttt{dst}}(\texttt{edge} \bowtie \delta TC)) - TC$};}\\
+  \quad $TC \leftarrow TC \cup \delta TC$\\
+  \tikz[remember picture,baseline=(problemend.base)]{\node[inner sep=0pt] (problemend) {\textbf{end}};}\\[4pt]
+  \end{tabular}
+  }}{UHblack!3}
+\end{column}
+\begin{column}{0.40\textwidth}
+{\small\bfseries Execute the same recursive rule again.\par}
+\vspace{5pt}
+{\small Each iteration processes new pairs.\par}
+\end{column}
+\end{columns}
+\begin{tikzpicture}[remember picture,overlay]
+  \draw[UHred,line width=1pt,rounded corners=3pt]
+    ([xshift=-3pt,yshift=3pt]problemwhile.north west) rectangle
+    ([xshift=5pt,yshift=-3pt]problemstep.east |- problemend.south);
+  \draw[-latex,UHred,line width=1.2pt,rounded corners=4pt]
+    ([xshift=1pt]problemstep.east |- problemend.center) --
+    ([xshift=14pt]problemstep.east |- problemend.center) --
+    ([xshift=14pt]problemstep.east |- problemwhile.center) --
+    ([xshift=1pt]problemstep.east |- problemwhile.center);
+\end{tikzpicture}
+\par\vspace{16pt}
+\uncover<2->{%
+\renewcommand{\motivationpadding}{7pt}
+\motivationcard{\textcolor{UHred}{Which work can we reuse across iterations?}}
+  {Move work outside the recursive loop, or maintain it as the result grows.}{UHred!6}
+}
+\note{First reveal: semi-naive evaluation processes only the new pairs,
+but it executes the same recursive rule in every iteration.
+Second reveal: some data might be reusable between repetitions.
+Ask which work can be moved outside the loop or maintained
+across iterations. For example, if a hash join builds a hash table on edge,
+why rebuild that table in every iteration? The next slide opens the physical
+join plan to show this opportunity.}
 \end{frame}
 
 \begin{frame}{Adding loop hoisting optimizations}
 \tikzset{delta highlight/.style={fill=UHblack!3}}
-\only<2->{\tikzset{delta highlight/.style={fill=UHred!10}}}
+\only<1->{\tikzset{delta highlight/.style={fill=UHred!10}}}
 \renewcommand{\motivationpadding}{5pt}
 \renewcommand{\motivationgap}{5pt}
 \renewcommand{\motivationtitlefont}{\normalsize\bfseries}
@@ -268,7 +317,7 @@
 \begin{column}{0.40\textwidth}
 \raisebox{-0.45cm}[\height][\depth]{%
 \begin{minipage}{\linewidth}
-\uncover<2->{%
+\uncover<1->{%
 \begin{tikzpicture}[remember picture]
   \node[fill=UHred!6,draw=UHblack!9,rounded corners=4pt,
     text width=\dimexpr\linewidth-0.8cm-1pt\relax,
@@ -286,7 +335,7 @@
       \node (projection) at (1.1,-1.8) {$\pi_{\texttt{src},\texttt{dst}}$};
       \node[font=\Large] (join) at (1.1,-2.6) {$\bowtie$};
       \tikzset{edge build/.style={}}
-      \only<3->{\tikzset{edge build/.style={hash build}}}
+      \only<2->{\tikzset{edge build/.style={hash build}}}
       \node[edge build] (edge) at (0.2,-3.2) {\texttt{edge}};
       \node (wt) at (2.0,-3.2) {$\delta TC$};
       \path (anti) -- (dedup);
@@ -299,13 +348,13 @@
         at (2.55,0) {anti join};
     \end{tikzpicture}\par
   };
-  \only<3->{\node[overlay,anchor=south east,font=\scriptsize,text=UHblack,
+  \only<2->{\node[overlay,anchor=south east,font=\scriptsize,text=UHblack,
     inner sep=0pt] at ([xshift=-8pt,yshift=8pt]joinplanbox.south east)
     {\hashbuildlegend};}
 \end{tikzpicture}
 }
 \par\vspace{-0.2cm}
-\uncover<4->{%
+\uncover<3->{%
 \begin{tikzpicture}[remember picture]
   \node[fill=UHred!6,draw=UHred!40,rounded corners=4pt,
     text width=\dimexpr\linewidth-0.8cm-1pt\relax,
@@ -322,9 +371,9 @@
 \end{column}
 \end{columns}
 \begin{tikzpicture}[remember picture,overlay]
-  \only<2->{\draw[-latex,UHred,line width=1.5pt,shorten >=2pt]
+  \only<1->{\draw[-latex,UHred,line width=1.5pt,shorten >=2pt]
     ([xshift=3pt]deltastep.east) -- (joinplanbox.west |- deltastep.east);}
-  \only<4->{\draw[-latex,UHred,line width=1.2pt,shorten <=2pt,shorten >=2pt]
+  \only<3->{\draw[-latex,UHred,line width=1.2pt,shorten <=2pt,shorten >=2pt]
     (edge.south) -- (hashreuse.north -| edge.south);}
 \end{tikzpicture}
 \end{frame}
@@ -477,7 +526,30 @@
   \path[use as bounding box] (14,-1.9) rectangle (14,8.5);
 \end{tikzpicture}%
 }
-\note{The first overlay shows TC through iteration i. The second shows iteration i
+\only<1>{%
+\begin{tikzpicture}[remember picture,overlay]
+  \node[anchor=north east,inner sep=0pt]
+    at ([xshift=-0.7cm,yshift=-1.6cm]current page.north east) {%
+    \begin{minipage}{0.51\textwidth}
+    \renewcommand{\motivationpadding}{5pt}
+    \renewcommand{\motivationgap}{5pt}
+    \renewcommand{\motivationtitlefont}{\normalsize\bfseries}
+    \motivationcard{Semi-naive evaluation}
+      {{\footnotesize
+      \begin{tabular}{@{}l@{}}
+      $\delta TC \leftarrow \operatorname{deduplicate}(\texttt{edge})$\\
+      $TC \leftarrow \delta TC$\\[4pt]
+      \textbf{while} $\delta TC \ne \varnothing$\\
+      \quad {\scriptsize $\delta TC \leftarrow \operatorname{deduplicate}(\pi_{\texttt{src},\texttt{dst}}(\texttt{edge} \bowtie \delta TC)) - TC$}\\
+      \quad $\textcolor{UHred}{TC \leftarrow TC \cup \delta TC}$\\
+      \textbf{end}
+      \end{tabular}\par
+      }}{UHblack!3}
+    \end{minipage}};
+\end{tikzpicture}
+}
+\note{The first overlay shows TC through iteration i alongside the semi-naive
+evaluation pseudocode from slide 3. The second shows iteration i
 appending delta TC i+1. The next slide adds the two reuse arrows.}
 \end{frame}
 
@@ -831,18 +903,8 @@ the teal bracket and arrow trace the complete accumulated closure.}
 
 % Results overview: combined Edge+AAJ+PartTC effect versus unoptimized Base.
 \begin{frame}{Base+Edge+AAJ+PartTC: gains across datasets}
-\vspace{8pt}
-{\small
-\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}ll@{}}
-  \textcolor{UHred}{\textbf{27 datasets} $\Uparrow$ larger speedup} &
-  \textcolor{red1}{\textbf{15 datasets} $\uparrow$ small speedup} &
-  \textcolor{UHblack!70}{\textbf{0 datasets} $\downarrow$ slowdown}\\[2pt]
-  \textcolor{UHred}{$\mathrm{speedup}>1.100\times$} &
-  \textcolor{red1}{$1 < \mathrm{speedup}\leq 1.100\times$} &
-  \textcolor{UHblack!70}{$\mathrm{speedup}<1\times$}
-\end{tabular*}\par}
-\vspace{4pt}
-\makebox[\textwidth][c]{\includegraphics[width=0.96\textwidth]{timings_analysis/charts/base_to_edge_aaj_parttc/edge_relative_improvement_vertical.pdf}}
+
+\makebox[\textwidth][c]{\includegraphics[width=1.05\textwidth]{timings_analysis/charts/base_to_edge_aaj_parttc/edge_relative_improvement_vertical.pdf}}
 \note{Combined comparison: datafusion-Base runtime divided by
 datafusion-Base-Edge-AAJ-PartTC runtime. This measures the total effect of
 Edge+AAJ+PartTC, rather than the incremental effect of the last optimization.
@@ -989,7 +1051,7 @@ Chart: timings\_analysis/charts/base\_to\_edge/runtime\_scatter.pdf.}
 \renewcommand{\motivationtitlefont}{\small\bfseries}
 \renewcommand{\motivationbodyfont}{\footnotesize}
 \renewcommand{\motivationpadding}{7pt}
-\motivationcard{\textcolor{UHred}{4 datasets: larger speedup\\($>1.062\times$)}}
+\motivationcard{\textcolor{UHred}{Smaller speedups}}
   {
    AAJ shares hashing work between deduplication and anti join.
    A large TC makes separate anti-join hashing expensive; candidate processing can dilute the saving.}{UHred!6}
@@ -1043,7 +1105,7 @@ Joined timings and measured metadata are in timings\_analysis/optimization\_summ
 
 
 % Individual contribution: add PartTC to Base+Edge+AAJ.
-\begin{frame}{Adding PartTC: gains across many datasets}
+\begin{frame}{Adding PartTC: larger gains across many datasets}
 \begin{columns}[c,onlytextwidth]
 \begin{column}{0.58\textwidth}
 \centering
@@ -1055,9 +1117,10 @@ Joined timings and measured metadata are in timings\_analysis/optimization\_summ
 \renewcommand{\motivationpadding}{7pt}
 \motivationcard{\textcolor{UHred}{24 datasets: larger speedup\\($>1.070\times$)}}
   {Reusing TC partitions avoids repeating work as TC grows over many iterations.}{UHred!6}
-\motivationcard{2 datasets: 0.3--0.5\% slower}
-  {Both finish in just two iterations, limiting partition reuse.
-   Small overheads or timing variation may explain the extra 37--46 ms.}{UHblack!6}
+\motivationcard{2 datasets: 0.3\% and 0.5\% slower}
+  { Worst case: 46 ms slower\\
+    Both finish in just two iterations, limiting partition reuse.
+   }{UHblack!6}
 \end{column}
 \end{columns}
 \note{Generated with timings\_analysis/plot\_timings.py from timings.csv.
@@ -1078,64 +1141,49 @@ metadata are in timings\_analysis/optimization\_summary.json.}
 
 
 \begin{frame}{HashTC versus AAJ+PartTC: runtime comparison}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.49\textwidth}
 \centering
-\includegraphics[height=0.78\textheight]{timings_analysis/charts/hashtc_to_aaj_parttc/runtime_scatter.pdf}
+\includegraphics[width=\linewidth]{timings_analysis/charts/hashtc_to_aaj_parttc/runtime_scatter.pdf}
+\end{column}
+\begin{column}{0.49\textwidth}
+\centering
+\makebox[\linewidth][l]{\includegraphics[width=1.08\linewidth]{timings_analysis/charts/hashtc_to_aaj_parttc/runtime_ratio_vs_tc_iterations.pdf}}
+\end{column}
+\end{columns}
 \note{Generated from timings\_analysis/timingsHashTC.csv.
 The scatterplot compares 45 valid paired timings: Base+Edge+AAJ+PartTC on
 the x axis and Base+Edge+HashTC on the y axis, both in seconds on identical
 logarithmic scales. The diagonal marks equal runtime. Red points below the
 diagonal indicate that HashTC is faster; grey points favor AAJ+PartTC or
-indicate equal runtime.}
+indicate equal runtime.
+The right plot shows AAJ+PartTC runtime divided by HashTC runtime against
+measured TC iteration counts matched by dataset name. Its x axis is
+logarithmic and its y axis is linear. Red points above 1 favor HashTC;
+grey points below 1 favor AAJ+PartTC. The dashed line marks equal runtime.
+Iteration counts come from tc\_datasets\_measured.csv, separately from
+the timing runs. Generated with plot\_hash\_tc\_iterations.py.}
 \end{frame}
 
-\begin{frame}{C-type datasets: a directed cycle}
-\centering
-\begin{tikzpicture}[
-  vertex/.style={circle,draw=UHred,fill=UHred!6,minimum size=0.65cm,
-    inner sep=0pt,font=\small,text=UHblack},
-  cycle edge/.style={-latex,draw=UHblack!75,line width=0.9pt,shorten <=2pt,shorten >=2pt}]
-  \foreach \i in {0,...,9} {
-    \node[vertex] (cycle\i) at ({90-36*\i}:2.3cm) {\i};
-  }
-  \foreach \i in {0,...,9} {
-    \pgfmathtruncatemacro{\nextvertex}{mod(\i+1,10)}
-    \draw[cycle edge] (cycle\i) -- (cycle\nextvertex);
-  }
-\end{tikzpicture}
-\par\vspace{0.2cm}
-{\small Ten-node analogue: $i\longrightarrow(i+1)\bmod 10$.\par}
-\note{Each vertex has one outgoing edge to its successor. The edge from 9
-to 0 closes the directed cycle. This is a ten-node analogue of the C-type datasets.}
-\end{frame}
 
-\begin{frame}{Takeaway: optimization impact depends on the dataset}
-\renewcommand{\motivationtitlefont}{\small\bfseries}
-\renewcommand{\motivationbodyfont}{\footnotesize}
-\renewcommand{\motivationpadding}{6pt}
-\renewcommand{\motivationgap}{5pt}
-\renewcommand{\motivationtextgap}{3pt}
-\vspace{3pt}
-{\large\bfseries\color{UHblack}Different datasets (graph shapes) benefit from different plans and optimizations\par}
-\vspace{5pt}
-\motivationcard{Edge reuse: large edge table, little candidate work per edge}
-  {\textbar edge\textbar\ $ \geq$  $50{,}000$ and rule instances $/$ \textbar edge\textbar\   $\leq$  32 marked all six large speedups.}{UHred!6}
-\motivationcard{AAJ: many accumulated pairs, modest candidate amplification}
-  {$|TC|$ / round $\geq$  2M and rule instances $/$ $|TC|\leq 32$ marked the four large gains.}{UHred!6}
-\motivationcard{PartTC: large closure with many iterations}
-  {$|TC|\geq 100$K and iterations $\geq 16$ marked 16 of 24 larger gains.}{UHred!6}
-\vspace{3pt}
-{\footnotesize\color{UHblack!75}
-Combined, the optimizations improved all 42 datasets.\par}
-\vspace{4pt}
-{\small\bfseries\color{UHred}The fastest execution requires choosing the right plan and optimizations for the workload.\par}
-\note{The metadata rules summarize patterns in this benchmark collection. The
-Edge rule selected exactly six datasets with large speedups. The AAJ rule
-selected four larger gains among valid timings; it also selects P40, whose
-runs timed out. The PartTC rule selected a subset (16 of 24) of larger gains;
-it is not necessary for benefit (for example, t500 benefits with one iteration).
-The combined configuration improved all 42 datasets with valid timings.
-Thresholds require validation on additional datasets, and closure-derived
-metadata may need estimation or sampling before execution.}
+
+\begin{frame}{Takeaway and open questions}
+\renewcommand{\motivationtitlefont}{\large\bfseries}
+\renewcommand{\motivationbodyfont}{\normalsize}
+\renewcommand{\motivationpadding}{10pt}
+\renewcommand{\motivationgap}{12pt}
+\motivationcard{\textcolor{UHred}{Assuming fix the plan to our baseline plan}}
+  {The combination of optimizations performs best across the board.}{UHred!6}
+\motivationcard{Other plans are possible}
+  {eg. HashTC and AAJ+PartTC require distinct plans.\par
+   \vspace{10pt}
+   {\bfseries Can we choose the plan at runtime?}\par
+   \vspace{6pt}
+   {\bfseries What is the cost?}}{UHblack!3}
+\note{For a fixed plan, the combination of optimizations performs best across
+our benchmark datasets. Other execution plans raise a further question:
+HashTC and AAJ+PartTC require distinct plans. Can we choose the plan at
+runtime, and what is the cost of doing so? These are open questions.}
 \end{frame}
 
 \begin{frame}
@@ -1144,6 +1192,8 @@ metadata may need estimation or sampling before execution.}
 \vspace{0.8cm}
 {\Large Any questions?\par}
 \end{frame}
+
+
 
 % Blank white separator before the two retained backup slides.
 {
@@ -1264,6 +1314,26 @@ metadata may need estimation or sampling before execution.}
   \node[font=\small,text=UHred,anchor=south] at (7,5.5) {Insert output};
 
 \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{C-type datasets: a directed cycle}
+\centering
+\begin{tikzpicture}[
+  vertex/.style={circle,draw=UHred,fill=UHred!6,minimum size=0.65cm,
+    inner sep=0pt,font=\small,text=UHblack},
+  cycle edge/.style={-latex,draw=UHblack!75,line width=0.9pt,shorten <=2pt,shorten >=2pt}]
+  \foreach \i in {0,...,9} {
+    \node[vertex] (cycle\i) at ({90-36*\i}:2.3cm) {\i};
+  }
+  \foreach \i in {0,...,9} {
+    \pgfmathtruncatemacro{\nextvertex}{mod(\i+1,10)}
+    \draw[cycle edge] (cycle\i) -- (cycle\nextvertex);
+  }
+\end{tikzpicture}
+\par\vspace{0.2cm}
+{\small Ten-node analogue: $i\longrightarrow(i+1)\bmod 10$.\par}
+\note{Each vertex has one outgoing edge to its successor. The edge from 9
+to 0 closes the directed cycle. This is a ten-node analogue of the C-type datasets.}
 \end{frame}
 
 \end{document}
