@@ -17,6 +17,8 @@
 *.blg
 *.bcf
 *.run.xml
+*-blx.bib
+*-converted-to.*
 *.dvi
 *.xdv
 *.pdf
