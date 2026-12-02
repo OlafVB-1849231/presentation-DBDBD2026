@@ -1,0 +1,209 @@
+\documentclass[usenames,dvipsnames,newlineInstitute]{beamer}
+\usepackage[english]{babel}
+\usepackage[orientation=portrait,size=a0,scale=1.35]{beamerposter}
+\usepackage{amsmath,amssymb,graphicx,booktabs,listings,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\usetheme{UHDSIPoster}
+\title{Analyzing loop hoisting optimizations for recursive SQL queries}
+\author{Olaf Van Bylen}
+\institute{UHasselt Data Science Institute\\[0.4ex]{\normalsize In collaboration with Frank Neven, Brecht Vandevoort and Stijn Vansummeren}}
+\date{December 4, 2026}
+\setbeamercolor{block body}{bg=grey!35,fg=black}
+\addtobeamertemplate{block begin}{}{\setlength{\parskip}{0.6ex}}
+\setlength{\leftmargini}{1.2em}
+\lstset{language=SQL,basicstyle=\ttfamily\small,keywordstyle=\color{UHred}\bfseries,
+  morekeywords={WITH,RECURSIVE},columns=fullflexible,keepspaces=true,
+  showstringspaces=false,breaklines=true,aboveskip=0.4ex,belowskip=0.4ex}
+\newcommand{\opt}[2]{\par\smallskip{\color{UHred}\bfseries #1}\par #2\par}
+\begin{document}
+\begin{frame}[fragile,t]
+\vspace{-0.7ex}
+\begin{beamercolorbox}[sep=0.65cm,wd=\textwidth]{block body}
+{\large\bfseries Reuse work across recursive iterations.}\quad
+Semi-naive evaluation processes only new rows, but still repeats physical work.
+We reuse hash tables and partitions to reduce that cost.
+\end{beamercolorbox}
+\vspace{0.6cm}
+\begin{columns}[t,onlytextwidth]
+\begin{column}{0.485\textwidth}
+\begin{block}{1\quad Running example: transitive closure}
+Find all reachable pairs in a directed graph using a recursive CTE:
+\begin{lstlisting}
+WITH RECURSIVE tc(src, dst) AS (
+  SELECT src, dst FROM edge
+  UNION
+  SELECT tc.src, e.dst
+  FROM tc JOIN edge e ON tc.dst = e.src
+)
+SELECT * FROM tc;
+\end{lstlisting}
+\textbf{Semi-naive evaluation}
+\par\smallskip
+{\small
+\renewcommand{\arraystretch}{0.96}
+\begin{tabular}{@{}l@{}}
+$\delta TC \leftarrow \operatorname{deduplicate}(\texttt{edge})$\\
+$TC \leftarrow \delta TC$\\[0.4ex]
+\textbf{while} $\delta TC \ne \varnothing$\\
+\quad $\delta TC \leftarrow \operatorname{deduplicate}(\pi_{\mathrm{src},\mathrm{dst}}(\texttt{edge}\bowtie\delta TC)) - TC$\\
+\quad $TC \leftarrow TC \cup \delta TC$\\
+\textbf{end}
+\end{tabular}\par}
+\smallskip
+\textbf{Opportunity:} The loop execues the same rule over and over gain. Which work can we move outside the loop or maintain incrementally?
+\end{block}
+\begin{block}{2\quad Four optimizations}
+{\small
+\opt{1. Edge: build once, probe repeatedly}{Reuse the hash join's table on the fixed \texttt{edge} relation across iterations.}
+\opt{2. AAJ: share hashing work}{Fuse deduplication and anti join into AggregateAntiJoin, sharing the hash table used for in-iteration duplicate removal.}
+\opt{3. PartTC: maintain partitions incrementally}{For parallel AAJ, retain $TC$'s hash partitions and partition only each new delta.}
+\opt{4. HashTC: maintain a hash table of TC}{Store $TC$ as a hash table and insert new output incrementally. Build the anti join's hash table on the $TC$ side.}
+}
+\begin{center}
+\begin{minipage}[t]{0.54\linewidth}
+\centering {\small\bfseries Baseline plan with optimization sites\par}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,
+ op/.style={fill=white,inner sep=8pt,align=center,font=\fontsize{20}{24}\selectfont},
+ link/.style={draw=black!65,line width=1.5pt},
+ callout/.style={align=left,text width=12cm,font=\fontsize{16}{20}\selectfont,inner sep=7pt},
+ annotation arrow/.style={-{Latex[length=4mm]},line width=1.8pt}]
+% Baseline tree follows the slides: anti join over deduplication and TC.
+\node[op,font=\fontsize{28}{32}\selectfont] (anti) at (7,0) {$\triangleright$};
+\node[font=\fontsize{18}{22}\selectfont,anchor=west] at (8,0) {anti join};
+\node[op] (dedup) at (3,-3) {deduplicate\\(aggregate)};
+\node[op,draw=orange!85!black,densely dotted,line width=1.8pt] (tc) at (12,-3) {$TC$};
+\node[op] (proj) at (3,-6) {$\pi_{\mathrm{src},\mathrm{dst}}$};
+\node[op,font=\fontsize{28}{32}\selectfont] (join) at (3,-9) {$\bowtie$};
+\node[op,draw=UHred,densely dotted,line width=1.8pt] (edge) at (0,-12) {\texttt{edge}};
+\node[op] (delta) at (7,-12) {$\delta TC$};
+\draw[link] (anti) -- (dedup); \draw[link] (anti) -- (tc);
+\draw[link] (dedup) -- (proj); \draw[link] (proj) -- (join);
+\draw[link] (join) -- (edge); \draw[link] (join) -- (delta);
+\node[draw=blue!70!black,rounded corners=6pt,line width=1.5pt,
+ fit=(anti)(dedup),inner sep=10pt] (fusion) {};
+\node[callout,text=orange!85!black,anchor=west] (h) at (17,-1)
+ {\textbf{4. HashTC}\\Maintain the TC-side hash table.};
+\node[callout,text=teal!80!black,anchor=west] (p) at (17,-4.4)
+ {\textbf{3. PartTC}\\Keep TC hash partitioned for AAJ.};
+\node[callout,text=blue!70!black,anchor=west] (f) at (17,-7.8)
+ {\textbf{2. AAJ}\\Fuse these two operators.};
+\node[callout,text=UHred,anchor=west] (e) at (17,-11.2)
+ {\textbf{1. Edge}\\Reuse the edge hash table.};
+\draw[annotation arrow,orange!85!black] (h.west) -- (tc.north east);
+\draw[annotation arrow,teal!80!black] (p.west) -- (tc.east);
+\draw[annotation arrow,blue!70!black] (f.west) -- (14,-7.8) -- (14,-5) -- (fusion.south east);
+\draw[annotation arrow,UHred] (e.south west) -- (15,-14) -- (0,-14) -- (edge.south);
+\end{tikzpicture}}
+\end{minipage}
+\par\medskip
+\begin{minipage}[t]{0.70\linewidth}
+\centering {\small\bfseries TC storage (PartTC)\par}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,
+ every node/.style={font=\fontsize{16}{20}\selectfont},
+ chunk/.style={draw,fill=white,rounded corners=2pt,minimum width=1.65cm,
+ minimum height=0.7cm,inner sep=2pt}]
+\node[anchor=south] at (6,2.1) {$TC=\textstyle\bigcup_{k=0}^{i}\delta TC_k$};
+\draw[black!65,line width=1pt] (-0.2,1.6) -- (-0.2,1.85) -- (12.2,1.85) -- (12.2,1.6);
+\foreach \p/\y/\c in {0/0.8/blue,1/-0.9/teal,2/-2.6/orange} {
+ \node[draw=\c!75!black,fill=\c!9,rounded corners=4pt,
+ minimum width=12.4cm,minimum height=1.35cm] at (6,\y) {};
+ \node[anchor=west,text=\c!70!black,font=\fontsize{14}{18}\selectfont] at (0,\y) {partition \p};
+ \foreach \k/\x in {0/3.8,1/5.8,i/8.9} {
+  \node[chunk,draw=\c!65!black] at (\x,\y) {$\delta TC_{\k}$};
+ }
+ \node at (7.2,\y) {$\cdots$};
+ \node[chunk,draw=\c!75!black,line width=1.5pt] (new\p) at (11,\y) {};
+}
+\node[draw=UHred,fill=UHred!8,rounded corners=4pt,align=center,
+ inner sep=6pt] (repart) at (6,-5.1) {Hash Repartition\\new output $\delta TC_{i+1}$};
+\foreach \p/\c in {0/blue,1/teal,2/orange} {
+ \draw[-{Latex[length=3mm]},\c!75!black,line width=1.2pt]
+ (repart.east) -- ({13.2+0.5*\p},-5.1) |- (new\p.east);
+}
+
+\end{tikzpicture}}
+{\small Keep existing $\delta TC's$; append each new delta to its hash partitions.\par}
+\end{minipage}
+
+\end{center}
+{\small \textbf{Alternative plans:} Edge can accompany either approach. HashTC cannot be combined with AAJ: it requires the anti join to build on $TC$ instead of the new tuples.}
+\end{block}
+
+
+\vspace{-2pt}
+\begin{block}{3\quad Different graphs benefit in different ways}
+Speedup over the same semi-naive \textbf{Base} plan; each individual column enables just that optimization.
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Graph} & \textbf{Edge} & \textbf{AAJ} & \textbf{PartTC} & \textbf{All three}\\
+\midrule
+P131 & \textcolor{UHred}{\textbf{2.005$\times$}} & 1.047$\times$ & 1.066$\times$ & \textbf{2.603$\times$}\\
+G5K & 0.989$\times$ & \textcolor{UHred}{\textbf{1.179$\times$}} & 1.131$\times$ & \textbf{1.328$\times$}\\
+GRID150 & 1.001$\times$ & 1.048$\times$ & \textcolor{UHred}{\textbf{2.348$\times$}} & \textbf{2.834$\times$}\\
+\bottomrule
+\end{tabular}
+\end{center}
+% {\footnotesize Individual speedups do not multiply to the combined speedup.}
+\end{block}
+\end{column}
+\begin{column}{0.485\textwidth}
+
+\begin{block}{4\quad Runtime comparisons across the benchmark}
+\begin{center}
+\begin{minipage}[t]{0.49\linewidth}
+\centering {\small\bfseries Base $\rightarrow$ Edge+AAJ+PartTC\par}
+\includegraphics[width=\linewidth]{../timings_analysis/charts/base_to_edge_aaj_parttc/runtime_scatter.pdf}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\centering {\small\bfseries Adding Edge\par}
+\includegraphics[width=\linewidth]{../timings_analysis/charts/base_to_edge/runtime_scatter.pdf}
+\end{minipage}
+\par\medskip
+\begin{minipage}[t]{0.49\linewidth}
+\centering {\small\bfseries Adding AAJ after Edge\par}
+\includegraphics[width=\linewidth]{../timings_analysis/charts/edge_to_aaj/runtime_scatter.pdf}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\centering {\small\bfseries Adding PartTC after Edge+AAJ\par}
+\includegraphics[width=\linewidth]{../timings_analysis/charts/aaj_to_parttc/runtime_scatter.pdf}
+\end{minipage}
+\par\medskip
+\begin{minipage}[t]{0.49\linewidth}
+\centering {\small\bfseries HashTC versus AAJ+PartTC\par}
+\includegraphics[width=\linewidth]{../timings_analysis/charts/hashtc_to_aaj_parttc/runtime_scatter.pdf}
+{\footnotesize Both plans include Edge. Points below the diagonal favor HashTC.\par}
+\end{minipage}
+
+\end{center}
+{\small All axes are logarithmic. In the first four plots, points below the diagonal favor the added optimization(s).}
+
+\textbf{Adding optimizations in order:}
+\begingroup
+\setlength{\leftmargini}{1.8em}
+\begin{itemize}
+\item \textbf{Edge:} six datasets gain at least $1.153\times$; eight show small slowdowns.
+\item \textbf{AAJ after Edge:} mostly small gains; four exceed $1.062\times$. One dataset slows down.
+\item \textbf{PartTC after Edge+AAJ:} 24 datasets gain more than $1.070\times$; two slow down by 0.3\% and 0.5\%.
+\end{itemize}
+\endgroup
+% {\footnotesize 42 valid timing pairs per incremental comparison; Ratios use reported runtimes; repeat-level uncertainty is unavailable. The table above uses separate individual-optimization runs.}
+\end{block}
+
+
+\begin{block}{5\quad Takeaway and open questions}
+\textbf{For the baseline plan, combining Edge, AAJ and PartTC gives the strongest overall performance.} The size of each benefit depends on the graph and the amount of reusable work.
+
+Alternative plans remain relevant: \textbf{HashTC} and \textbf{AAJ} require distinct execution plans.
+
+{\color{UHred}\bfseries Can we choose the plan at runtime?\\
+What is the cost of making that choice?}
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+\end{document}

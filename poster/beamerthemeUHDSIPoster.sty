@@ -1,0 +1,129 @@
+% Created by Jasper Steegmans
+
+\mode<presentation>
+
+% Parse out the option of whehter to newline the research institute or not
+\newif\ifbeamer@newlineInstitute
+\beamer@newlineInstitutefalse
+
+\DeclareOptionBeamer{newlineInstitute}{\beamer@newlineInstitutetrue}
+\ProcessOptionsBeamer
+
+\usepackage{pgfcomp-version-0-65}
+\usepackage{color}
+\usepackage{wrapfig}
+
+\definecolor{black}{RGB}{0, 0, 0}
+\definecolor{white}{RGB}{255, 255, 255}
+
+\definecolor{dark}{RGB}{35,39,42}
+\definecolor{UHred}{HTML}{E83B2A}
+\definecolor{UHskin}{HTML}{DEC3BE}
+\definecolor{UHdarkred}{HTML}{49100C}
+\definecolor{grey}{HTML}{E1DEE3}
+
+
+\setbeamercolor{headline}{fg=white,bg=UHred}
+\setbeamercolor{footline}{fg=dark, bg=dark}
+\setbeamerfont{footline}{size=\large,series=\tt}
+\setbeamercolor{separation line}{bg=white}
+\setbeamercolor{title in headline}{fg=white}
+\setbeamercolor{author in headline}{fg=white}
+\setbeamercolor{institute in headline}{fg=white}
+
+\setbeamercolor{framesubtitle}{fg=grey, bg=UHred}
+\setbeamercolor{author in head/foot}{fg=white, bg=UHred}
+\setbeamercolor{title in head/foot}{bg=UHred, fg=white}
+
+\setbeamercolor*{normal text}{fg=black, bg=white}
+\setbeamercolor*{block body}{bg=grey,fg=black}
+\setbeamercolor*{block title}{fg=white,bg=UHred}
+\setbeamerfont{block title}{size=\large,series=\bf}
+\setbeamercolor{upper separation line head}{fg=white}
+
+\setbeamercolor*{example body}{fg=dark,bg=black}
+\setbeamercolor*{example text}{fg=UHred,bg=black}
+\setbeamercolor*{example title}{bg=UHred,fg=UHred}
+
+\setbeamercolor{alerted text}{fg=UHred}
+
+\setbeamercolor{structure}{fg=UHred}
+
+\setbeamercolor{itemize item}{fg=UHred}
+\setbeamertemplate{itemize items}[triangle]
+\setbeamertemplate{navigation symbols}{}  % no navigation on a poster
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \setbeamertemplate{block begin}{
+%   \vskip.75ex
+%   \begin{beamercolorbox}[rounded=true,shadow=false,leftskip=1cm,colsep*=.75ex]{block title}%
+%     \usebeamerfont*{block title}\insertblocktitle
+%     \vskip20pt
+%   \end{beamercolorbox}%
+%   {\ifbeamercolorempty[bg]{block body}{}{\nointerlineskip\vskip-0.5pt}}%
+%   \vskip-20pt
+%   \usebeamerfont{block body}%
+%   \begin{beamercolorbox}[rounded=true,shadow=false,colsep*=.75ex,sep=.75ex,vmode]{block body}%
+%     \ifbeamercolorempty[bg]{block body}{\vskip-.25ex}{\vskip-.75ex}\vbox{}%
+%   }
+%   \setbeamertemplate{block end}{
+%   \end{beamercolorbox}
+% }
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\setbeamertemplate{headline}{
+  \vskip 0.015\paperwidth
+  \begin{columns}[T]
+    \begin{column}{.01\paperwidth}
+    \end{column}
+    \begin{beamercolorbox}[wd=0.97\paperwidth]{headline}
+      \vskip 2ex
+      \begin{column}{.01\paperwidth}
+      \end{column}
+      % \begin{column}{.07\paperwidth}
+      %   \begin{center}
+      %   \end{center}
+      %   \vskip1ex
+      % \end{column}
+      \begin{column}{.735\paperwidth}
+        \vskip2.5ex
+        \raggedright
+        \usebeamercolor{title in headline}{\color{fg}\textbf{\LARGE{\inserttitle}}\\[1ex]}
+        \usebeamercolor{author in headline}{\color{fg}\large{\insertauthor}\ifbeamer@newlineInstitute \\[1ex] \else , \fi}
+        \usebeamercolor{institute in headline}{\color{fg}\large{\insertinstitute}\\[1ex]}     
+        \vskip1ex 
+      \end{column}
+      \begin{column}{.20\paperwidth}
+        \begin{center}
+          \includegraphics[width=\linewidth]{UHasselt_logo_white.png}
+        \end{center}
+      \end{column}
+      \begin{column}{.01\paperwidth}
+      \end{column}
+      \vskip 2ex
+    \end{beamercolorbox}
+    \begin{column}{.02\paperwidth}
+    \end{column}
+  \end{columns}
+}
+
+\setbeamertemplate{footline}{
+  \begin{columns}[T]
+    \begin{column}{.01\paperwidth}
+    \end{column}
+    \begin{column}{.10\paperwidth}
+      \includegraphics[width=\linewidth]{DSI_Logo.eps}
+    \end{column}
+    \hspace*{-0.0225\paperwidth}
+    \begin{column}{.87\paperwidth}
+      \vskip 0.0541\paperwidth
+      \rule{\linewidth}{0.002\paperwidth}
+    \end{column}
+    \begin{column}{.02\paperwidth}
+    \end{column}
+  \end{columns}
+  \vskip 0.01\paperwidth
+}
+
+
+\mode<all>
