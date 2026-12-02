@@ -1,0 +1,93 @@
+Runtime improvement ranges across optimization comparisons
+=========================================================
+
+Direction: reference -> candidate, matching COMPARISONS in plot_timings.py.
+Absolute improvement (seconds saved) = reference - candidate.
+Relative improvement (runtime reduction %) = 100 * (reference - candidate) / reference.
+Speedup = reference / candidate. Positive savings and speedup > 1 favor the candidate.
+Negative improvements are slowdowns. Minimum means smallest improvement, including regressions.
+Absolute and relative extrema are selected independently; they may be different datasets.
+Only paired, positive, finite runtimes from the same CSV row / Run are included.
+Values are reported timings, without aggregation or repeat-level uncertainty.
+Seconds are shown to 3 decimals; percentages and speedups to 6 decimals.
+
+base_to_edge
+------------
+Source: timings.csv
+Reference: datafusion-Base
+Candidate: datafusion-Base-Edge
+Valid pairs: 42; excluded: 12
+Absolute improvement range: -0.093 s to 2.429 s
+  Smallest: p1000 = -0.093 s; reference 37.666 s -> candidate 37.759 s; Run 20261125T131357Z-726779-9276
+  Largest: P131 = 2.429 s; reference 4.901 s -> candidate 2.472 s; Run 20261125T151852Z-1319802-25966
+Relative improvement range: -5.555556% to 49.561314%
+  Smallest: m4_2048 = -5.555556%; reference 0.018 s -> candidate 0.019 s; Run 20261125T124502Z-579542-28277
+  Largest: P131 = 49.561314%; reference 4.901 s -> candidate 2.472 s; Run 20261125T151852Z-1319802-25966
+Speedup range: 0.947368x to 1.982605x
+  Smallest: m4_2048 = 0.947368x; reference 0.018 s -> candidate 0.019 s; Run 20261125T124502Z-579542-28277
+  Largest: P131 = 1.982605x; reference 4.901 s -> candidate 2.472 s; Run 20261125T151852Z-1319802-25966
+
+edge_to_aaj
+-----------
+Source: timings.csv
+Reference: datafusion-Base-Edge
+Candidate: datafusion-Base-Edge-AAJ
+Valid pairs: 42; excluded: 12
+Absolute improvement range: -0.001 s to 2.851 s
+  Smallest: TREE11 = -0.001 s; reference 0.065 s -> candidate 0.066 s; Run 20261125T110148Z-58559-17036
+  Largest: GRID150 = 2.851 s; reference 56.662 s -> candidate 53.811 s; Run 20261125T110224Z-62753-10521
+Relative improvement range: -1.538462% to 15.784499%
+  Smallest: TREE11 = -1.538462%; reference 0.065 s -> candidate 0.066 s; Run 20261125T110148Z-58559-17036
+  Largest: G5K = 15.784499%; reference 3.174 s -> candidate 2.673 s; Run 20261125T105058Z-95-25234
+Speedup range: 0.984848x to 1.187430x
+  Smallest: TREE11 = 0.984848x; reference 0.065 s -> candidate 0.066 s; Run 20261125T110148Z-58559-17036
+  Largest: G5K = 1.187430x; reference 3.174 s -> candidate 2.673 s; Run 20261125T105058Z-95-25234
+
+aaj_to_parttc
+-------------
+Source: timings.csv
+Reference: datafusion-Base-Edge-AAJ
+Candidate: datafusion-Base-Edge-AAJ-PartTC
+Valid pairs: 42; excluded: 12
+Absolute improvement range: -0.046 s to 32.433 s
+  Smallest: u2000_1000000 = -0.046 s; reference 16.535 s -> candidate 16.581 s; Run 20261125T144021Z-1166077-660
+  Largest: GRID150 = 32.433 s; reference 53.811 s -> candidate 21.378 s; Run 20261125T110224Z-62753-10521
+Relative improvement range: -0.488384% to 72.533333%
+  Smallest: u2000_500000 = -0.488384%; reference 7.576 s -> candidate 7.613 s; Run 20261125T143628Z-1144919-32162
+  Largest: t500 = 72.533333%; reference 0.375 s -> candidate 0.103 s; Run 20261125T142435Z-1074965-10949
+Speedup range: 0.995140x to 3.640777x
+  Smallest: u2000_500000 = 0.995140x; reference 7.576 s -> candidate 7.613 s; Run 20261125T143628Z-1144919-32162
+  Largest: t500 = 3.640777x; reference 0.375 s -> candidate 0.103 s; Run 20261125T142435Z-1074965-10949
+
+base_to_edge_aaj_parttc
+-----------------------
+Source: timings.csv
+Reference: datafusion-Base
+Candidate: datafusion-Base-Edge-AAJ-PartTC
+Valid pairs: 42; excluded: 12
+Absolute improvement range: 0.001 s to 35.246 s
+  Smallest: m4_2048 = 0.001 s; reference 0.018 s -> candidate 0.017 s; Run 20261125T124502Z-579542-28277
+  Largest: GRID150 = 35.246 s; reference 56.624 s -> candidate 21.378 s; Run 20261125T110224Z-62753-10521
+Relative improvement range: 2.934396% to 72.311828%
+  Smallest: k1500 = 2.934396%; reference 20.822 s -> candidate 20.211 s; Run 20261125T121531Z-423214-29210
+  Largest: t500 = 72.311828%; reference 0.372 s -> candidate 0.103 s; Run 20261125T142435Z-1074965-10949
+Speedup range: 1.030231x to 3.611650x
+  Smallest: k1500 = 1.030231x; reference 20.822 s -> candidate 20.211 s; Run 20261125T121531Z-423214-29210
+  Largest: t500 = 3.611650x; reference 0.372 s -> candidate 0.103 s; Run 20261125T142435Z-1074965-10949
+
+hashtc_to_aaj_parttc
+--------------------
+Source: timingsHashTC.csv
+Reference: datafusion-Base-Edge-HashTC
+Candidate: datafusion-Base-Edge-AAJ-PartTC
+Valid pairs: 45; excluded: 9
+Absolute improvement range: -33.086 s to 7.202 s
+  Smallest: c3000 = -33.086 s; reference 24.558 s -> candidate 57.644 s; Run 20261130T151201Z-283881-32567
+  Largest: G10K = 7.202 s; reference 24.921 s -> candidate 17.719 s; Run 20261130T142154Z-13924-18607
+Relative improvement range: -134.725955% to 74.142480%
+  Smallest: c3000 = -134.725955%; reference 24.558 s -> candidate 57.644 s; Run 20261130T151201Z-283881-32567
+  Largest: t500 = 74.142480%; reference 0.379 s -> candidate 0.098 s; Run 20261130T171909Z-924091-5123
+Speedup range: 0.426029x to 3.867347x
+  Smallest: c3000 = 0.426029x; reference 24.558 s -> candidate 57.644 s; Run 20261130T151201Z-283881-32567
+  Largest: t500 = 3.867347x; reference 0.379 s -> candidate 0.098 s; Run 20261130T171909Z-924091-5123
+

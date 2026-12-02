@@ -239,7 +239,7 @@
 
 
 
-\begin{frame}{Same rule, repeated work}
+\begin{frame}{Observation: same rule, repeated work}
 \renewcommand{\motivationpadding}{5pt}
 \renewcommand{\motivationgap}{5pt}
 \renewcommand{\motivationtitlefont}{\normalsize\bfseries}
@@ -279,8 +279,10 @@
 \par\vspace{16pt}
 \uncover<2->{%
 \renewcommand{\motivationpadding}{7pt}
-\motivationcard{\textcolor{UHred}{Which work can we reuse across iterations?}}
-  {Move work outside the recursive loop, or maintain it as the result grows.}{UHred!6}
+\motivationcard{\textcolor{UHred}{Central question: which work can we reuse across iterations?}}
+  {Move work outside the recursive loop, or maintain it as the result grows.\par
+   \vspace{5pt}
+   \textbf{What is the performance impact of this reuse?}}{UHred!6}
 }
 \note{First reveal: semi-naive evaluation processes only the new pairs,
 but it executes the same recursive rule in every iteration.
@@ -867,7 +869,7 @@ the teal bracket and arrow trace the complete accumulated closure.}
 \renewcommand{\motivationbodyfont}{\small}
 \renewcommand{\motivationpadding}{7pt}
 \motivationcard{Optimization 4: TC saved as hash table}
-  {Cannot be combined with AAJ or PartTC, as it requires the anti join to build
+  {Cannot be combined with AAJ, as it requires the anti join to build
    the hash table on the TC side instead of on the new tuples.}{UHred!6}
 \end{frame}
 
@@ -1172,7 +1174,7 @@ the timing runs. Generated with plot\_hash\_tc\_iterations.py.}
 \renewcommand{\motivationbodyfont}{\normalsize}
 \renewcommand{\motivationpadding}{10pt}
 \renewcommand{\motivationgap}{12pt}
-\motivationcard{\textcolor{UHred}{Assuming fix the plan to our baseline plan}}
+\motivationcard{\textcolor{UHred}{Assuming we fix the plan to our baseline plan}}
   {The combination of optimizations performs best across the board.}{UHred!6}
 \motivationcard{Other plans are possible}
   {eg. HashTC and AAJ+PartTC require distinct plans.\par
