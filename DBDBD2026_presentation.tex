@@ -471,24 +471,17 @@ join plan to show this opportunity.}
         {Join plan iteration $\iterationlabel$};
       \begin{scope}[yshift=-0.35cm]
       \node[font=\normalsize] (\planprefix AAJ) at (1.65,4.8) {AAJ};
-      \node[align=center,font=\scriptsize,inner sep=1pt]
-        (\planprefix candidates) at (0.6,3.95) {Hash\\Repartition};
       \node[font=\footnotesize] (\planprefix projection) at (0.6,3) {$\pi_{\texttt{src},\texttt{dst}}$};
       \node[font=\Large] (\planprefix join) at (0.6,1.95) {$\bowtie$};
       \node[font=\footnotesize] (\planprefix edge) at (-0.1,1.05) {\texttt{edge}};
       \node[font=\small] (\planprefix delta) at (1.4,1.05)
         {$\delta TC_{\iterationlabel}$};
-      \node[align=center,font=\scriptsize,inner sep=4pt]
-        (\planprefix repartition) at (3.2,3.55)
-        {Hash\\Repartition};
       \node[font=\footnotesize] (\planprefix TC) at (3.2,2.25) {$TC$};
-      \draw[plan edge] (\planprefix AAJ) -- (\planprefix candidates);
-      \draw[plan edge] (\planprefix candidates) -- (\planprefix projection);
+      \draw[plan edge] (\planprefix AAJ) -- (\planprefix projection);
       \draw[plan edge] (\planprefix projection) -- (\planprefix join);
       \draw[plan edge] (\planprefix join) -- (\planprefix edge);
       \draw[plan edge] (\planprefix join) -- (\planprefix delta);
-      \draw[plan edge] (\planprefix AAJ.south east) -- (\planprefix repartition.north);
-      \draw[plan edge] (\planprefix repartition) -- (\planprefix TC);
+      \draw[plan edge] (\planprefix AAJ.south east) -- (\planprefix TC);
       \end{scope}
     \end{scope}
   }
@@ -573,24 +566,17 @@ appending delta TC i+1. The next slide adds the two reuse arrows.}
         {Join plan iteration $\iterationlabel$};
       \begin{scope}[yshift=-0.35cm]
       \node[font=\normalsize] (\planprefix AAJ) at (1.65,4.8) {AAJ};
-      \node[align=center,font=\scriptsize,inner sep=1pt]
-        (\planprefix candidates) at (0.6,3.95) {Hash\\Repartition};
       \node[font=\footnotesize] (\planprefix projection) at (0.6,3) {$\pi_{\texttt{src},\texttt{dst}}$};
       \node[font=\Large] (\planprefix join) at (0.6,1.95) {$\bowtie$};
       \node[font=\footnotesize] (\planprefix edge) at (-0.1,1.05) {\texttt{edge}};
       \node[font=\small] (\planprefix delta) at (1.4,1.05)
         {$\delta TC_{\iterationlabel}$};
-      \node[align=center,font=\scriptsize,inner sep=4pt]
-        (\planprefix repartition) at (3.2,3.55)
-        {Hash\\Repartition};
       \node[font=\footnotesize] (\planprefix TC) at (3.2,2.25) {$TC$};
-      \draw[plan edge] (\planprefix AAJ) -- (\planprefix candidates);
-      \draw[plan edge] (\planprefix candidates) -- (\planprefix projection);
+      \draw[plan edge] (\planprefix AAJ) -- (\planprefix projection);
       \draw[plan edge] (\planprefix projection) -- (\planprefix join);
       \draw[plan edge] (\planprefix join) -- (\planprefix edge);
       \draw[plan edge] (\planprefix join) -- (\planprefix delta);
-      \draw[plan edge] (\planprefix AAJ.south east) -- (\planprefix repartition.north);
-      \draw[plan edge] (\planprefix repartition) -- (\planprefix TC);
+      \draw[plan edge] (\planprefix AAJ.south east) -- (\planprefix TC);
       \end{scope}
     \end{scope}
   }
@@ -632,7 +618,7 @@ including the new chunk. The red arrows trace the new output and its reuse;
 the teal bracket and arrow trace the complete accumulated closure.}
 \end{frame}
 
-\begin{frame}<2-3>{Incremental hash partitioned storage}
+\begin{frame}<2>{Incremental hash partitioned storage}
 \renewcommand{\motivationpadding}{7pt}
 \renewcommand{\motivationtitlefont}{\normalsize\bfseries}
 \begin{columns}[c,onlytextwidth]
@@ -768,13 +754,18 @@ the teal bracket and arrow trace the complete accumulated closure.}
   \node[font=\Large] (partitionedjoin) at (1,-0.3) {$\bowtie$};
   \node[font=\footnotesize] (partitionededge) at (0,-1) {\texttt{edge}};
   \node[font=\footnotesize] (partitioneddelta) at (2,-1) {$\delta TC$};
-  \node[font=\footnotesize] (partitionedTC) at (4,0.65) {$TC$};
+  \node[align=center,font=\scriptsize,inner sep=1pt] (partitionedtcrepartition) at (4,1.5)
+    {Hash\\Repartition};
+  \node[font=\footnotesize] (partitionedTC) at (4,0.2) {$TC$};
   \end{scope}
   \draw[plan edge] (hoistedrepartition) -- (partitionedAAJ);
   \draw[plan edge] (partitionedAAJ) -- (partitionedcandidaterepartition);
   \draw[plan edge] (partitionedcandidaterepartition) -- (partitionedprojection);
   \draw[plan edge] (partitionedprojection) -- (partitionedjoin);
-  \draw[plan edge] (partitionedAAJ) -- (partitionedTC);
+  \draw[plan edge] (partitionedAAJ) -- (partitionedtcrepartition);
+  \draw[plan edge] (partitionedtcrepartition) -- (partitionedTC);
+  \draw[UHred,line width=1.2pt]
+    (partitionedtcrepartition.south west) -- (partitionedtcrepartition.north east);
   \draw[plan edge] (partitionedjoin) -- (partitionededge);
   \draw[plan edge] (partitionedjoin) -- (partitioneddelta);
   \foreach \partitionindex/\partitioncolor in {0/blue,1/teal,2/orange} {
@@ -869,7 +860,7 @@ the teal bracket and arrow trace the complete accumulated closure.}
 \renewcommand{\motivationbodyfont}{\small}
 \renewcommand{\motivationpadding}{7pt}
 \motivationcard{Optimization 4: TC saved as hash table}
-  {Cannot be combined with AAJ, as it requires the anti join to build
+  {Cannot be combined with AAJ or PartTC, as it requires the anti join to build
    the hash table on the TC side instead of on the new tuples.}{UHred!6}
 \end{frame}
 
@@ -975,7 +966,7 @@ Detailed ratios and measured metadata are in timings\_analysis/optimization\_sum
   \draw[contribution flow] (contribbase) -- (contribpart);
 \end{tikzpicture}
 \par\vspace{5pt}
-{\small Speedup relative to Base; Combined enables Edge, AAJ and PartTC together.\par}
+%{\small Speedup relative to Base; Combined enables Edge, AAJ and PartTC together.\par}
 \vspace{6pt}
 {\small
 \renewcommand{\arraystretch}{1.8}
@@ -1004,7 +995,7 @@ then PartTC. Repeat-level variability is unavailable.}
 \begin{columns}[c,onlytextwidth]
 \begin{column}{0.58\textwidth}
 \centering
-\includegraphics[width=0.9\linewidth]{timings_analysis/charts/base_to_edge/runtime_scatter.pdf}
+\includegraphics[width=0.9\linewidth]{timings_analysis/charts/base_to_edge/runtime_scatter_with_ranges.pdf}
 \end{column}
 \begin{column}{0.40\textwidth}
 \renewcommand{\motivationtitlefont}{\small\bfseries}
@@ -1012,10 +1003,7 @@ then PartTC. Repeat-level variability is unavailable.}
 \renewcommand{\motivationpadding}{7pt}
 \motivationcard{\textcolor{UHred}{6 datasets: large speedup\\($\geq 1.153\times$)}}
   {Reusing a large edge hash table saves more work. The speedup is substantial
-   when this saving is large relative to candidate processing.}{UHred!6}
-\motivationcard{8 datasets: small slowdowns}
-  {The largest relative slowdown adds just 1 ms (\texttt{m4\_2048}).
-   When hashing savings are small, overhead or timing variation may outweigh them.}{UHblack!6}
+   when edge is large relative to TC}{UHred!6}
 \end{column}
 \end{columns}
 \note{The supplied chart compares the exact timings.csv columns datafusion-Base
@@ -1032,7 +1020,7 @@ scales; the diagonal marks equal runtime and points below it favor Edge. Twenty-
 speedups from 1.001x to 1.043x; eight datasets have speedups below 1x.
 Repeat-level timings and uncertainty are not provided in the chart's CSV source.
 The metadata rule selects TREE11, b17, b18, b19, P131 and P279.
-Chart: timings\_analysis/charts/base\_to\_edge/runtime\_scatter.pdf.}
+Chart: timings\_analysis/charts/base\_to\_edge/runtime\_scatter\_with\_ranges.pdf.}
 \end{frame}
 
 % Explain when Edge reuse helps.
@@ -1046,7 +1034,7 @@ Chart: timings\_analysis/charts/base\_to\_edge/runtime\_scatter.pdf.}
 \begin{columns}[c,onlytextwidth]
 \begin{column}{0.58\textwidth}
 \centering
-\includegraphics[width=0.9\linewidth]{timings_analysis/charts/edge_to_aaj/runtime_scatter.pdf}
+\includegraphics[width=0.9\linewidth]{timings_analysis/charts/edge_to_aaj/runtime_scatter_with_ranges.pdf}
 \end{column}
 \begin{column}{0.40\textwidth}
 \vspace*{0.35cm}
@@ -1056,7 +1044,7 @@ Chart: timings\_analysis/charts/base\_to\_edge/runtime\_scatter.pdf.}
 \motivationcard{\textcolor{UHred}{Smaller speedups}}
   {
    AAJ shares hashing work between deduplication and anti join.
-   A large TC makes separate anti-join hashing expensive; candidate processing can dilute the saving.}{UHred!6}
+   A large TC makes separate anti-join hashing expensive; inner hash join processing can dilute the saving.}{UHred!6}
 \motivationcard{Join plan}
   {\centering
   \resizebox{0.85\linewidth}{!}{%
@@ -1111,7 +1099,7 @@ Joined timings and measured metadata are in timings\_analysis/optimization\_summ
 \begin{columns}[c,onlytextwidth]
 \begin{column}{0.58\textwidth}
 \centering
-\includegraphics[width=0.9\linewidth]{timings_analysis/charts/aaj_to_parttc/runtime_scatter.pdf}
+\includegraphics[width=0.9\linewidth]{timings_analysis/charts/aaj_to_parttc/runtime_scatter_with_ranges.pdf}
 \end{column}
 \begin{column}{0.40\textwidth}
 \renewcommand{\motivationtitlefont}{\small\bfseries}
@@ -1119,10 +1107,6 @@ Joined timings and measured metadata are in timings\_analysis/optimization\_summ
 \renewcommand{\motivationpadding}{7pt}
 \motivationcard{\textcolor{UHred}{24 datasets: larger speedup\\($>1.070\times$)}}
   {Reusing TC partitions avoids repeating work as TC grows over many iterations.}{UHred!6}
-\motivationcard{2 datasets: 0.3\% and 0.5\% slower}
-  { Worst case: 46 ms slower\\
-    Both finish in just two iterations, limiting partition reuse.
-   }{UHblack!6}
 \end{column}
 \end{columns}
 \note{Generated with timings\_analysis/plot\_timings.py from timings.csv.
@@ -1143,28 +1127,14 @@ metadata are in timings\_analysis/optimization\_summary.json.}
 
 
 \begin{frame}{HashTC versus AAJ+PartTC: runtime comparison}
-\begin{columns}[c,onlytextwidth]
-\begin{column}{0.49\textwidth}
 \centering
-\includegraphics[width=\linewidth]{timings_analysis/charts/hashtc_to_aaj_parttc/runtime_scatter.pdf}
-\end{column}
-\begin{column}{0.49\textwidth}
-\centering
-\makebox[\linewidth][l]{\includegraphics[width=1.08\linewidth]{timings_analysis/charts/hashtc_to_aaj_parttc/runtime_ratio_vs_tc_iterations.pdf}}
-\end{column}
-\end{columns}
+\includegraphics[width=0.49\textwidth]{timings_analysis/charts/hashtc_to_aaj_parttc/runtime_scatter_with_ranges.pdf}
 \note{Generated from timings\_analysis/timingsHashTC.csv.
 The scatterplot compares 45 valid paired timings: Base+Edge+AAJ+PartTC on
 the x axis and Base+Edge+HashTC on the y axis, both in seconds on identical
 logarithmic scales. The diagonal marks equal runtime. Red points below the
 diagonal indicate that HashTC is faster; grey points favor AAJ+PartTC or
-indicate equal runtime.
-The right plot shows AAJ+PartTC runtime divided by HashTC runtime against
-measured TC iteration counts matched by dataset name. Its x axis is
-logarithmic and its y axis is linear. Red points above 1 favor HashTC;
-grey points below 1 favor AAJ+PartTC. The dashed line marks equal runtime.
-Iteration counts come from tc\_datasets\_measured.csv, separately from
-the timing runs. Generated with plot\_hash\_tc\_iterations.py.}
+indicate equal runtime.}
 \end{frame}
 
 
@@ -1179,9 +1149,9 @@ the timing runs. Generated with plot\_hash\_tc\_iterations.py.}
 \motivationcard{Other plans are possible}
   {eg. HashTC and AAJ+PartTC require distinct plans.\par
    \vspace{10pt}
-   {\bfseries Can we choose the plan at runtime?}\par
+   {\bfseries Can we determine the optimal plan at runtime?}\par
    \vspace{6pt}
-   {\bfseries What is the cost?}}{UHblack!3}
+   {\bfseries What is the overhead of doing this?}}{UHblack!3}
 \note{For a fixed plan, the combination of optimizations performs best across
 our benchmark datasets. Other execution plans raise a further question:
 HashTC and AAJ+PartTC require distinct plans. Can we choose the plan at
@@ -1336,6 +1306,18 @@ runtime, and what is the cost of doing so? These are open questions.}
 {\small Ten-node analogue: $i\longrightarrow(i+1)\bmod 10$.\par}
 \note{Each vertex has one outgoing edge to its successor. The edge from 9
 to 0 closes the directed cycle. This is a ten-node analogue of the C-type datasets.}
+\end{frame}
+
+% Backup after slide 25: the iteration plot removed from slide 19.
+\begin{frame}{HashTC versus AAJ+PartTC: speedup by TC iterations}
+\centering
+\includegraphics[width=0.9\textwidth,height=0.78\textheight,keepaspectratio]{timings_analysis/charts/hashtc_to_aaj_parttc/runtime_ratio_vs_tc_iterations.pdf}
+\note{The plot shows AAJ+PartTC runtime divided by HashTC runtime against
+measured TC iteration counts matched by dataset name. Its x axis is
+logarithmic and its y axis is linear. Red points above 1 favor HashTC;
+grey points below 1 favor AAJ+PartTC. The dashed line marks equal runtime.
+Iteration counts come from tc\_datasets\_measured.csv, separately from
+the timing runs. Generated with plot\_hash\_tc\_iterations.py.}
 \end{frame}
 
 \end{document}
